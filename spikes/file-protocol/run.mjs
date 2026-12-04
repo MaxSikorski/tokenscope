@@ -1,17 +1,26 @@
-// Runs test.html from file:// in headless Brave/Chrome over the DevTools protocol and prints the results.
+// Runs test.html from file:// in Playwright's headless Chromium over the DevTools protocol and prints the results.
 // Spike for docs/SPEC.md §10 risk 2. Usage: node run.mjs [page.html]
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 const page = resolve(process.argv[2] || new URL("test.html", import.meta.url).pathname);
-const bins = [process.env.BROWSER_BIN, "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].filter(Boolean);
+// Uses Playwright's Chromium (headless shell first, then Chrome for Testing); BROWSER_BIN overrides.
+import { readdirSync } from "node:fs";
+import { homedir } from "node:os";
+const pw = join(homedir(), "Library/Caches/ms-playwright");
+const newest = prefix => { try { return readdirSync(pw).filter(d => d.startsWith(prefix + "-")).sort().reverse().map(d => join(pw, d)); } catch { return []; } };
+const bins = [
+  process.env.BROWSER_BIN,
+  ...newest("chromium_headless_shell").flatMap(d => [join(d, "chrome-headless-shell-mac-arm64/chrome-headless-shell"), join(d, "chrome-mac-arm64/headless_shell"), join(d, "chrome-headless-shell-mac-x64/chrome-headless-shell")]),
+  ...newest("chromium").flatMap(d => [join(d, "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"), join(d, "chrome-mac/Chromium.app/Contents/MacOS/Chromium")]),
+].filter(Boolean);
 const bin = bins.find(existsSync);
-if (!bin) { console.error("No Brave or Chrome found; set BROWSER_BIN to a Chromium browser."); process.exit(2); }
+if (!bin) { console.error("No Playwright Chromium found (run: npx playwright install chromium) and no BROWSER_BIN set."); process.exit(2); }
 if (!existsSync(new URL("gen/hf-src.js", import.meta.url))) { console.error("gen/ is missing; build it with make_gen.py first."); process.exit(2); }
 const profile = mkdtempSync(join(tmpdir(), "ts-spike-"));
 const port = 9300 + Math.floor(Math.random() * 500);
-const proc = spawn(bin, ["--headless=new", "--no-first-run", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+const proc = spawn(bin, ["--headless", "--no-first-run",`--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let targets;
 for (let i = 0; i < 50 && !targets; i++) { await sleep(200); try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch {} }

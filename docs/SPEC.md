@@ -236,7 +236,7 @@ AGENTS.md, README.md, LICENSE
 1. **Browser tokenizer runtime — passed.** `@huggingface/tokenizers` 0.2.0 matches the official Rust library on
    all ten families and `tiktoken` on o200k (§3.2). It ships only ESM/CJS, but the CJS file has no `require`
    calls, so `tools/fetch_tokenizers.py` wraps it in a classic-script shell that sets a global.
-2. **`file://` in Chromium — passed.** `spikes/file-protocol/` (`node run.mjs`, headless Brave, Chrome 157):
+2. **`file://` in Chromium — passed.** `spikes/file-protocol/` (`node run.mjs`, Playwright's headless Chromium 151, also its Chrome for Testing build):
    lazy `<script>` load of a 10 MB tokenizer (69 ms), counting in a Blob-URL worker (about 0.2 s including
    tokenizer load), IndexedDB with a 10 MB value, localStorage, pdf.js (ESM loaded with `import()` of a Blob URL
    made from its source stored as a string, worker also from a Blob URL), and `fetch` to OpenRouter, Hugging
