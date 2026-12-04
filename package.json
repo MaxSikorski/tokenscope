@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/unit/ && playwright test",
+    "test:unit": "node --test test/unit/"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1"
+  }
+}
