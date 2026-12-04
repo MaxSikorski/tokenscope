@@ -1,6 +1,6 @@
 # Tokenscope — spec
 
-Written 2026-12-04. Status: agreed design; risk checks done (§10); app not built yet.
+Written 2026-12-04. Status: agreed design; risk checks done (§10); tokenizer generations, content-type ratios and tiered prices added 2026-12-04 (§3.2, §4.2, §6); app not built yet.
 
 ## 1. What it is
 
@@ -46,6 +46,7 @@ is about 0.9 MB. Checked 2026-12-04: 470 models. Fields used per model:
 | `context_length`, `top_provider.max_completion_tokens` | context gauge |
 | `pricing.prompt`, `pricing.completion` (USD per token, as strings) | cost |
 | `pricing.input_cache_read` (346 of 470 models) | cached-input price |
+| `pricing.overrides` (85 of 470 models): a list of `{min_prompt_tokens, prompt, completion, input_cache_read, …}` | tiered prices for long prompts (§4.2) |
 | `architecture.tokenizer` (`GPT`, `Claude`, `Gemini`, `Grok`, `Qwen`, `DeepSeek`, `Other`, `Router`, …) | counter routing |
 | `is_open_weight`, `hugging_face_id` (all 181 open-weight models have one) | where to get an exact tokenizer |
 
@@ -78,8 +79,26 @@ as `tiktoken`'s `o200k_base`. So no separate tiktoken library is needed.
 | Open-weight with a standard `tokenizer.json` (DeepSeek V4.1, MiniMax M3.1, Tencent Hy4, Ergo, Mistral Large 4, Gemma 4, MiMo, …) | stored or downloaded `tokenizer.json` | Exact |
 | Qwen4 | ships `tokenizer-compat/tokenizer.json` next to its `tiktoken.model`; use that | Exact |
 | Kimi K3.x | ships only `tiktoken.model` plus Python. `tools/fetch_tokenizers.py` reads the split pattern from the Python file as text (never runs it) and converts the ranks to a `tokenizer.json` with `transformers`' `TikTokenConverter`. Checked: same counts as `tiktoken` and in the browser | Exact |
-| Closed (Claude, Gemini, Grok, Nova, closed Qwen/GLM, …) | reference count × calibrated ratio (§6) | Estimate |
+| Closed (Claude, Gemini, Grok, Nova, closed Qwen/GLM, …) | reference count × calibrated ratio for the input's content type and the model's tokenizer generation (§6) | Estimate |
 | Anything unknown | `o200k_base` × 1.0 | Estimate |
+
+**Tokenizer generations.** A lab can change its tokenizer between model generations, and OpenRouter keeps
+older models listed. So a closed family is split into generations, and each model belongs to exactly one.
+Anthropic's docs (pricing, token counting and models overview pages, checked 2026-12-04) say Claude 4.7 and later
+use a newer tokenizer that makes about 30% more tokens for the same text than earlier Claude models (roughly
+1×–1.35× depending on content; 1M tokens ≈ 555k words, against ≈ 750k before). On OpenRouter that means:
+
+| Generation | Claude models on OpenRouter (2026-12-04) |
+| --- | --- |
+| `claude-1` (old tokenizer) | Opus 4.1, 4.5, 4.6; Sonnet 4.5, 4.6; Haiku 4.5 |
+| `claude-2` (tokenizer from Opus 4.7 on) | Opus 4.7, 4.8, 5, 5.5; Sonnet 5, 5.5; Haiku 5.5; Fable 5, 5.1, 5.2 |
+
+The generation table lives in `data/generations.js`, keyed by model-ID pattern, so it can grow without code
+changes. Rules: a model that matches no pattern joins its family's **newest** generation (new models almost
+always ship on the newest tokenizer, and erring high is the safe side). When a lab is known to have changed its
+tokenizer, the table gets a new generation and calibration measures it. For other closed families (Gemini, Grok,
+Nova, …) there is one generation each until data shows otherwise: calibration flags a family whose measured
+models differ by more than 10% from each other, and that is the signal to split it.
 
 Tokenizer files stored in the repo (lazy-loaded, one `.js` wrapper each, hashes in `vendor/MANIFEST.json`):
 o200k, Qwen4, DeepSeek V4.1, Kimi K3.1, MiniMax M3.1, Tencent Hy4, Ergo, Mistral Large 4, Gemma 4 and MiMo
@@ -125,6 +144,14 @@ tool area (about 1100px on desktop, stacked on a phone).
   - **Cost.** Input cost; an **Expected output** box (default 0, quick picks 1k / 4k / 16k) that adds output
     cost; **Cached input** price where listed; **Batch price** toggle where a `:batch` variant exists;
     **× runs** box (default 1) multiplying the whole thing.
+  - **Tiered prices.** Providers bill on the full prompt, which includes a small fixed chat wrapper, so the
+    tier check uses the count (padded, for estimates) **plus** that model's measured wrapper overhead from
+    calibration (its generation's, if the model wasn't measured; 50 tokens if nothing is known). The tier is the
+    override with the highest `min_prompt_tokens` that this total reaches, whatever order the list comes in. The
+    whole request is priced at that tier, as the providers bill it. The card says so next to the cost, for example "Long-prompt price: over 100k tokens, $0.50/M input". Near
+    a threshold (within 10% below it), the card warns that the price may jump. Example: Claude Haiku 5.5 is
+    $0.10/M input up to 100k prompt tokens and $0.50/M beyond, so getting this wrong understates the cost 5×.
+    The compare table and the × runs total use the same rule.
 - Prices are shown to sensible precision (`$0.0042`, not `$0.004213999`).
 
 ### 4.3 Token view
@@ -161,8 +188,8 @@ tool area (about 1100px on desktop, stacked on a phone).
 pick model
 ├─ stored or downloaded exact tokenizer for its family/repo?  → Exact
 ├─ open-weight with a public hugging_face_id?                 → Estimate now + "Get exact count" button
-├─ calibration entry for this model (or its base model)?      → Estimate = reference × model ratio × 1.10
-├─ calibration entry for its family?                          → Estimate = reference × family ratio × 1.10
+├─ calibration entry for this model (or its base model)?      → Estimate = reference × model ratio[content type] × 1.10
+├─ calibration entry for its family's generation?             → Estimate = reference × generation ratio[content type] × 1.10
 └─ nothing known                                              → Estimate = o200k × 1.00 × 1.10
 ```
 
@@ -183,19 +210,26 @@ counts are never padded.
   also sending a one-character prompt.
 - Store per model: the ratio per sample category, an overall ratio (weighted toward prose and code), which
   reference was used, the run date, and the measured overhead.
-- The app uses the overall ratio. A per-category blend based on what the input looks like is a later
-  improvement, not version 1.
-- **Which models:** the newest few from each closed family (Claude, GPT, Gemini, Grok, Nova and any other closed
-  family with current models), about 10–15. Variants are measured once through their base model. The family
-  ratio is the median of its measured models.
+- **The app uses the ratio for the input's content type (in v1).** Anthropic says the Claude increase ranges
+  from about 1× to 1.35× depending on content, so one overall ratio could land above the 10% margin on, say,
+  dense code. A small deterministic classifier in the counting worker scores the input on cheap signals
+  (share of non-Latin letters, share of `{}[]":,` characters, code markers like `function`, `def`, `;`
+  line endings and indentation, emoji share) and picks one of the five sample categories. Each category gets a score from 0 to 1. When the runner-up is within 0.15 of the top score, the input counts
+  as mixed and uses the **highest** ratio among the categories within 0.15 of the top, so the estimate errs
+  high. Multi-file input is classified per file and summed. The results card names the category used ("counted
+  as code"). The classifier has its own tests on the sample texts plus edge cases.
+- **Which models:** the newest few from each closed family's generation (Claude `claude-1` and `claude-2`, GPT,
+  Gemini, Grok, Nova and any other closed family with current models), about 12–16, and at least one model per
+  generation. Variants are measured once through their base model. A generation's ratio for each category is the
+  median of its measured models.
 
 ## 7. Scripts (run with `uv`, each with `--self-test`)
 
 | Script | Network | What it does |
 | --- | --- | --- |
-| `tools/update_catalog.py` | OpenRouter, free | Fetches the catalog, keeps only the fields used, groups variants and aliases, writes `data/catalog.js` with the date. |
+| `tools/update_catalog.py` | OpenRouter, free | Fetches the catalog, keeps only the fields in §3.1 (including every `pricing.overrides` tier), groups variants and aliases, writes `data/catalog.js` with the date. `--self-test` fails if any source model with overrides loses them. |
 | `tools/fetch_tokenizers.py` | Hugging Face, free | Downloads the stored tokenizer set, records SHA-256 and size in `vendor/MANIFEST.json`, writes the `.js` wrappers. `--verify` re-checks hashes offline. |
-| `tools/calibrate.py` | OpenRouter, **paid** | Reads the key from the macOS Keychain (service `tokenscope-openrouter`) inside its own process, or from `OPENROUTER_API_KEY`; never prints, logs or writes it. `--dry-run` prints the model list and estimated cost without sending anything. `--max-usd` (default 0.75) aborts before starting if the estimate is higher. Writes `data/calibration.js`. Max runs it by hand, about monthly, then commits the result. |
+| `tools/calibrate.py` | OpenRouter, **paid** | Reads the key from the macOS Keychain (service `tokenscope-openrouter`) inside its own process, or from `OPENROUTER_API_KEY`; never prints, logs or writes it. `--dry-run` prints the model list and estimated cost without sending anything. `--max-usd` (default 0.75) aborts before starting if the estimate is higher. Picks models per §6 using `data/generations.js` (at least one per generation). Writes `data/calibration.js`: per model its generation, the reference used, a ratio per content category, an overall ratio, the wrapper overhead and the run date; per generation the median ratio per category and a `spread` flag when its models differ by more than 10%. Max runs it by hand, about monthly, then commits the result. |
 
 Max's OpenRouter key has a hard spend cap on OpenRouter's side (about $3). Expected cost per calibration run is
 about $0.20–$0.50.
@@ -218,12 +252,12 @@ js/
   app.js            wiring and state
   catalog.js        load snapshot, refresh, grouping, default pins
   router.js         §5
-  counters/         tiktoken.js, hf-tokenizer.js, adapters/ (kimi.js, …), estimate.js
+  counters/         hf-tokenizer.js, estimate.js, classify.js (content type, §6), pricing.js (tiers, §4.2)
   ui/               input.js, results.js, token-view.js, compare.js, explainer.js
   worker.js         counting worker source (started from a Blob URL)
 vendor/             HF tokenizer runtime, pdf.js (source-as-string), MANIFEST.json
 tokenizers/         one .js wrapper per stored tokenizer
-data/               catalog.js, calibration.js, samples/
+data/               catalog.js, calibration.js, generations.js, samples/
 tools/              the three scripts
 test/               reference-count tests per tokenizer; routing and cost-math tests
 .github/workflows/weekly.yml
@@ -255,5 +289,4 @@ AGENTS.md, README.md, LICENSE
 - Images, audio and video tokens.
 - Word (`.docx`) files.
 - Chat-format overhead (system prompts, tool definitions).
-- Per-content-type estimate blending (§6).
 - Accounts, history, or anything server-side.
