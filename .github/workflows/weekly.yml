@@ -26,6 +26,8 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898+github-actions[bot]@users.noreply.github.com'
+          uv run tools/check_workflow.py
+          uv run tools/build_offline.py --self-test
           uv run tools/update_catalog.py --self-test
           uv run tools/update_catalog.py
           uv run tools/update_catalog.py --validate data/catalog.js

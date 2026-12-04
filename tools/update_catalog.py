@@ -178,6 +178,10 @@ def validate_catalog(text, any_date=False):
     if not isinstance(models, list) or len(models) < 200:
         raise ValueError("Catalog must contain at least 200 models")
 
+    if os.environ.get("TS_VALIDATE_NO_TOK") != "1" and sum(
+            isinstance(model, dict) and model.get("tok") is not None for model in models) < 100:
+        raise ValueError("Catalog must contain at least 100 models with tokenizer metadata")
+
     def pricing(value):
         if not isinstance(value, dict) or not isinstance(value.get("overrides"), list):
             raise ValueError("Invalid pricing or overrides")
@@ -217,15 +221,27 @@ def self_test():
             raise AssertionError(message)
 
     valid_price = {"in": 0, "out": None, "cacheRead": 0, "cacheWrite": None, "overrides": []}
-    valid_row = {"id": "id", "name": "name", "context": 1, "price": valid_price, "variants": {}}
+    valid_row = {"id": "id", "name": "name", "context": 1, "tok": {}, "price": valid_price, "variants": {}}
     payload = {"fetchedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                "models": [valid_row] * 200}
     def encoded(value):
         return PRELUDE + json.dumps(value) + ";"
     validate_catalog(encoded(payload))
+    no_tok_payload = {**payload, "models": [{**valid_row, "tok": None}] * 200}
+    from unittest.mock import patch
+    with patch.dict(os.environ, {"TS_VALIDATE_NO_TOK": "1"}):
+        validate_catalog(encoded(no_tok_payload))
+    check_hf_counts({"failed": 10, "resolved": 100})
+    for counts in ({"failed": 11, "resolved": 100}, {"failed": 0, "resolved": 99}):
+        try:
+            check_hf_counts(counts)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Accepted inadequate Hugging Face results: {counts}")
     for field, bad in (("id", ""), ("name", None), ("context", 0),
                        ("price", {**valid_price, "in": -1}),
-                       ("price", {**valid_price, "overrides": [{"minPrompt": float("inf")}]}),
+                       ("price", {**valid_price, "overrides": [{"minPrompt": float("inf"), "utcStart": None, "utcEnd": None, "in": 0, "out": None, "cacheRead": 0, "cacheWrite": None}]}),
                        ("variants", {"bad": {**valid_price, "out": float("nan")}})):
         broken = {**payload, "models": [{**valid_row, field: bad}] + [valid_row] * 199}
         try:
@@ -234,7 +250,8 @@ def self_test():
             pass
         else:
             raise AssertionError(f"Accepted invalid {field}")
-    for broken in ({**payload, "models": [valid_row] * 199}, {**payload, "fetchedAt": "2026-99-99T00:00:00Z"},
+    for broken in ({**payload, "models": [{**valid_row, "tok": None}] * 101 + [valid_row] * 99},
+                   {**payload, "models": [valid_row] * 199}, {**payload, "fetchedAt": "2026-99-99T00:00:00Z"},
                    {**payload, "fetchedAt": "2000-01-01T00:00:00Z"}):
         try:
             validate_catalog(encoded(broken))
@@ -329,6 +346,12 @@ def self_test():
     print("Self-test passed")
 
 
+def check_hf_counts(counts):
+    if counts["failed"] > 10 or counts["resolved"] < 100:
+        raise ValueError(f"Hugging Face lookup insufficient: {counts['failed']} failed, "
+                         f"{counts['resolved']} resolved (maximum 10 failed, minimum 100 resolved); catalog not written")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", type=Path)
@@ -356,6 +379,11 @@ def main():
             results = dict(zip(repos, pool.map(get_tokenizer, repos)))
         for status, _ in results.values():
             counts[status] += 1
+        try:
+            check_hf_counts(counts)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            sys.exit(1)
         for model in models:
             if model["openWeight"] and model["hf"]:
                 status, model["tok"] = results[model["hf"]]

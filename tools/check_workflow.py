@@ -51,7 +51,7 @@ def check(text, pages=False):
     # A run block ends at the next nonblank line with no greater indentation.
     lines = text.splitlines()
     for index, line in enumerate(lines):
-        match = re.match(r'''^(\s*)(?:-\s*)?(?:run|"run"|'run')\s*:\s*(.*)$''', line)
+        match = re.match(r'''^(\s*(?:-\s*)?)(?:run|"run"|'run')\s*:\s*(.*)$''', line)
         if not match:
             continue
         indent = len(match.group(1))
@@ -78,6 +78,7 @@ jobs:
           echo safe
 '''
     assert not check(valid)
+    assert not check(valid + "        env:\n          GH_TOKEN: ${{ github.token }}\n")
     for broken in (valid.replace("0123456789abcdef0123456789abcdef01234567", "v1"),
                    valid.replace(" # v1.2.3", ""), valid.replace("permissions: {}", "permissions: write-all"),
                    valid + "pull_request_target:\n", valid.replace("17 9", "18 9"),

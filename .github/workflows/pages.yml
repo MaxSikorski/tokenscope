@@ -17,23 +17,47 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pages: read
+    outputs:
+      release_exists: ${{ steps.release.outputs.exists }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check release branch
+        id: release
+        env:
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if result=$(gh api "repos/$REPOSITORY/branches/release" 2>&1); then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$result" == *"HTTP 404"* ]]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release branch does not exist; skipping Pages deployment."
+          else
+            echo "$result" >&2
+            exit 1
+          fi
+      - if: steps.release.outputs.exists == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: release
           persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - if: steps.release.outputs.exists == 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Build site
+        if: steps.release.outputs.exists == 'true'
         run: |
           set -euo pipefail
           uv run --no-project python tools/build_offline.py HEAD --copy _site
           test -f _site/index.html || { echo 'Missing _site/index.html' >&2; exit 1; }
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - if: steps.release.outputs.exists == 'true'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - if: steps.release.outputs.exists == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
   deploy:
     needs: build
+    if: needs.build.outputs.release_exists == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
