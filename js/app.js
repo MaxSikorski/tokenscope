@@ -3,7 +3,24 @@
   const FOCUS_KEY = 'ts.focus';
   const SHOW_ALL = 1e9;
   const state = { focusId: null, pass: 0, passes: 0, showAll: false, download: null,
-    downloadError: null, plan: null, last: null, loaded: new Set() };
+    plan: null, last: null, loaded: new Set() };
+
+  // SPEC §2.5: blocked storage (private modes, strict settings) must never stop the page.
+  function readStorage(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (error) {
+      // Not saved; the page still works for this visit.
+    }
+  }
 
   // ---- focus model ----------------------------------------------------------------------
 
@@ -14,7 +31,7 @@
 
   // SPEC §4.2: start on the last model used, else the first exact default pin.
   function initialFocus() {
-    const saved = localStorage.getItem(FOCUS_KEY);
+    const saved = readStorage(FOCUS_KEY);
     if (saved && TS.data.model(saved)) return saved;
     const pins = TS.catalogs.defaultPins();
     const exact = pins.find(id => TS.counting.routeFor(id).kind === 'exact');
@@ -24,10 +41,9 @@
   function select(id) {
     state.focusId = id;
     state.showAll = false;
-    state.download = null;
-    state.downloadError = null;
-    localStorage.setItem(FOCUS_KEY, id);
-    if (/:batch$/.test(id)) TS.ui.results.setBatch(true);
+    writeStorage(FOCUS_KEY, id);
+    // SPEC §4.2: the Batch toggle follows the chosen id: on for `:batch`, off otherwise.
+    TS.ui.results.setBatch(/:batch$/.test(id));
     TS.ui.picker.setSelected(id);
     recount();
   }
@@ -117,16 +133,23 @@
     return focusCounted ? TS.counting.resultFor(focus.route, focusCounted, parts) : null;
   }
 
+  // SPEC §4.1: with nothing to count (only skipped or empty files) the file table shows zeros.
+  function emptyResult(parts) {
+    return { exact: true, count: 0, raw: 0, perPart: parts.map(() => 0), categories: [] };
+  }
+
   function renderFocus() {
     const { focus, parts, focusCounted, status } = state.last;
     const result = focusResult();
+    const hasText = parts.some(part => part.text.length);
+    const download = downloadFor(focus.route);
     TS.ui.results.render({ id: focus.id, selection: focus.selection, route: focus.route, result,
-      parts, status, pinned: TS.ui.compare.isPinned(focus.id), download: state.download,
-      downloadError: state.downloadError });
+      parts, status, pinned: TS.ui.compare.isPinned(focus.id), download: download?.text || null,
+      downloadError: download?.error || null });
     TS.ui.tokenView.render({ id: focus.id, route: focus.route, enabled: TS.ui.tokenView.enabled(),
-      hasText: parts.some(part => part.text.length), multi: parts.length > 1,
+      hasText, multi: parts.length > 1,
       tokens: focusCounted?.tokens || null, total: focusCounted ? focusCounted.perPart[0] : 0 });
-    TS.ui.input.renderFileTable(result);
+    TS.ui.input.renderFileTable(result || (hasText ? null : emptyResult(parts)));
   }
 
   function rowView(row) {
@@ -162,33 +185,45 @@
       ' from huggingface.co…';
   }
 
+  // SPEC §3.2: download state belongs to one tokenizer file, so it never shows on another model.
+  function downloadKey(route) {
+    return route.kind === 'downloadable' ? route.tok.blob || route.tok.sha256 : null;
+  }
+
+  function downloadFor(route) {
+    const key = downloadKey(route);
+    return key && state.download && state.download.key === key ? state.download : null;
+  }
+
+  function setDownload(key, fields) {
+    state.download = { key, text: null, error: null, ...fields };
+    renderFocus();
+  }
+
   // SPEC §3.2: "Get exact count" downloads, verifies and caches, then the route becomes exact.
   async function getExact() {
     const route = focusView().route;
-    if (route.kind !== 'downloadable') return;
-    state.downloadError = null;
-    state.download = 'Connecting to huggingface.co…';
-    renderFocus();
+    const key = downloadKey(route);
+    if (!key || downloadFor(route)?.text) return;
+    setDownload(key, { text: 'Connecting to huggingface.co…' });
     let shown = '';
     try {
       await TS.tokCache.download(route, (received, total) => {
         const text = progressText(received, total);
         if (text === shown) return;
         shown = text;
-        state.download = text;
-        renderFocus();
+        setDownload(key, { text });
       });
       state.download = null;
       TS.ui.picker.refresh();
       recount();
     } catch (error) {
-      state.download = null;
-      state.downloadError = error.message;
-      renderFocus();
+      setDownload(key, { error: error.message });
     }
   }
 
-  function refreshButtons(disabled) {
+  function refreshButtons
+(disabled) {
     for (const button of document.querySelectorAll('.refresh-models')) button.disabled = disabled;
   }
 

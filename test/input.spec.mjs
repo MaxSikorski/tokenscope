@@ -14,13 +14,19 @@ test('typing shows characters, words and lines and counts exactly', async ({ pag
 });
 
 test('counting is debounced 250 ms while typing', async ({ page }, info) => {
+  // A fake clock makes the 250 ms deterministic, however slow the keystrokes arrive.
+  await page.clock.install();
   await openPage(page, info);
-  const before = await page.evaluate(() => TS.app.state.passes);
-  await page.locator('#input-text').pressSequentially('one two three', { delay: 40 });
+  const passes = () => page.evaluate(() => TS.app.state.passes);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  const before = await passes();
+  await page.locator('#input-text').pressSequentially('one two three');
+  await page.clock.runFor(249);
+  expect(await passes()).toBe(before);
+  await page.clock.runFor(2);
+  expect(await passes()).toBe(before + 1);
   await expect(page.locator('#result-count .big')).toHaveText('3');
-  await page.waitForTimeout(400);
-  const after = await page.evaluate(() => TS.app.state.passes);
-  expect(after - before).toBe(1);
+  expect(await passes()).toBe(before + 1);
 });
 
 test('Clear empties the text, the files and the counts', async ({ page }, info) => {
@@ -115,4 +121,17 @@ test('the file picker loads files too', async ({ page }, info) => {
   ]);
   await expect(page.locator('#file-table tbody tr')).toHaveCount(1);
   expect(await resultCount(page)).toBe(2);
+});
+
+test('a drop with only skipped or empty files shows 0, not a pending count', async ({ page }, info) => {
+  await openPage(page, info);
+  await dropFiles(page, [
+    { name: 'image.bin', content: Buffer.from([0x89, 0x50, 0, 0, 1]) },
+    { name: 'empty.txt', content: '' }
+  ]);
+  const rows = page.locator('#file-table tbody tr');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(1).locator('td').nth(2)).toHaveText('0');
+  await expect(page.locator('#file-table tfoot td').nth(2)).toHaveText('0');
+  await expect(page.locator('#file-table')).not.toContainText('…');
 });

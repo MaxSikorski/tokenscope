@@ -101,3 +101,24 @@ test('tiktoken.model tokenizers say they cannot be read in the browser yet', asy
   await expect(page.locator('#exact-offer')).toContainText("can't be read in the browser yet");
   await expect(page.locator('#get-exact')).toHaveCount(0);
 });
+
+test('download progress stays with its model when the focus changes', async ({ page }, info) => {
+  await openPage(page, info);
+  await seedCatalog(page, tok({ blob: 'pointer-blob', sha256 }));
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('https://huggingface.co/**', async route => {
+    await gate;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: tokenizerJson });
+  });
+  await selectModel(page, MODEL);
+  await page.locator('#get-exact').click();
+  await expect(page.locator('#exact-progress')).toContainText('huggingface.co');
+  await selectModel(page, 'aion-labs/aion-rp-llama-3.1-8b');
+  await expect(page.locator('#get-exact')).toBeVisible();
+  await expect(page.locator('#exact-progress')).toHaveCount(0);
+  await selectModel(page, MODEL);
+  await expect(page.locator('#exact-progress')).toBeVisible();
+  release();
+  await expect(page.locator('#result-badge')).toHaveText('Exact');
+});

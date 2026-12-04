@@ -163,3 +163,40 @@ test('an unmeasured model in a measured generation uses the generation ratio', a
   expect(await resultCount(page)).toBe(wanted.count);
   await expect(page.locator('#result-detail')).toContainText(`calibrated ${calibration.runAt.slice(0, 10)}`);
 });
+
+test('a :batch id turns Batch on; unchecking it returns the base price', async ({ page }, info) => {
+  await openPage(page, info);
+  const model = models['anthropic/claude-haiku-5.5'];
+  await selectModel(page, 'anthropic/claude-haiku-5.5:batch');
+  await expect(page.locator('#batch-toggle')).toBeChecked();
+  await typeText(page, words(1000));
+  const tokens = await resultCount(page);
+  near(await cost(page), tokens * model.variants.batch.in);
+  await page.locator('#batch-toggle').uncheck();
+  near(await cost(page), tokens * model.price.in);
+});
+
+test('Batch is cleared when another model is chosen', async ({ page }, info) => {
+  await openPage(page, info);
+  await selectModel(page, 'anthropic/claude-haiku-5.5:batch');
+  await expect(page.locator('#batch-toggle')).toBeChecked();
+  await selectModel(page, 'anthropic/claude-sonnet-5.5');
+  await expect(page.locator('#batch-toggle')).not.toBeChecked();
+});
+
+test('an explicit non-batch variant keeps its own price even with Batch on', async ({ page }, info) => {
+  await openPage(page, info);
+  const id = 'deepseek/deepseek-v4.1-flash-1017';
+  const model = models[id];
+  expect(model.variants.batch && model.variants.tee).toBeTruthy();
+  await selectModel(page, id + ':tee');
+  await expect(page.locator('#batch-row')).toBeHidden();
+  await page.evaluate(() => {
+    const box = document.getElementById('batch-toggle');
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+  });
+  await typeText(page, words(1000));
+  const tokens = await resultCount(page);
+  near(await cost(page), tokens * model.variants.tee.in);
+});
