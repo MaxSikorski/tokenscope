@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<base href="../../">
+<title>Engine test</title>
+<pre id="result">running</pre>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/classify.js"></script>
+<script src="js/router.js"></script>
+<script src="js/estimate.js"></script>
+<script src="js/pricing.js"></script>
+<script src="js/worker.js"></script>
+<script src="js/engine.js"></script>
+<script src="vendor/hf-tokenizers.src.js"></script>
+<script src="test/fixtures/samples.js"></script>
+<script>
+(async () => {
+  try {
+    await TS.data.init(); TS.engine.start();
+    const results = {};
+    for (const id of ['o200k', 'deepseek-v4']) {
+      results[id] = {};
+      for (const [name, text] of Object.entries(TS.samples)) results[id][name] = (await TS.engine.count(id, text)).count;
+    }
+    document.querySelector('#result').textContent = JSON.stringify(results);
+    document.title = 'DONE';
+  } catch (error) { document.querySelector('#result').textContent = String(error.stack || error); document.title = 'ERROR'; }
+})();
+</script>

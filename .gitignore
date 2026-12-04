@@ -5,3 +5,6 @@ tokenizers/local/
 data/tokenizers.local.js
 test/expected_counts.local.json
 vendor/MANIFEST.local.json
+test-results/
+playwright-report/
+.uv-cache/
