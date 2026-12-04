@@ -340,7 +340,9 @@ def aggregate(models):
         overall = sum(ratio[k] * WEIGHTS[k] for k in WEIGHTS)
         values = [m['overall'] for _, m in entries]
         spread = max(values) > min(values) * 1.1
-        result[gen] = {'ratio': ratio, 'overall': overall, 'spread': spread, 'models': [i for i, _ in entries]}
+        # The page uses a generation's ratio only when its reference matches the route's (SPEC §5, §6).
+        result[gen] = {'reference': 'o200k', 'ratio': ratio, 'overall': overall, 'spread': spread,
+                       'models': [i for i, _ in entries]}
     return result
 
 
@@ -548,6 +550,7 @@ def self_test():
         except Refused:
             saved = read_output(target)
             check(set(saved['models']) == {'old', 'first'} and len(saved['generations']['gpt']['models']) == 2, 'incremental merge')
+    check(all(g.get('reference') == 'o200k' for g in aggregate({'m': {'generation': 'g', 'ratio': dict.fromkeys(WEIGHTS, 1.0), 'overall': 1.0}}).values()), 'generation entries carry reference o200k')
     print('Self-test passed: selection, projection, 400 retries, incremental merge, measured skipping, and self-check freshness')
 
 
