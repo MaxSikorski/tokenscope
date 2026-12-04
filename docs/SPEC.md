@@ -144,9 +144,11 @@ tool area (about 1100px on desktop, stacked on a phone).
   - **Cost.** Input cost; an **Expected output** box (default 0, quick picks 1k / 4k / 16k) that adds output
     cost; **Cached input** price where listed; **Batch price** toggle where a `:batch` variant exists;
     **× runs** box (default 1) multiplying the whole thing.
-  - **Tiered prices.** When a model has `pricing.overrides` and the counted input (padded, for estimates)
-    reaches an override's `min_prompt_tokens`, the whole request is priced at that tier, as the providers bill
-    it. The card says so next to the cost, for example "Long-prompt price: over 100k tokens, $0.50/M input". Near
+  - **Tiered prices.** Providers bill on the full prompt, which includes a small fixed chat wrapper, so the
+    tier check uses the count (padded, for estimates) **plus** that model's measured wrapper overhead from
+    calibration (its generation's, if the model wasn't measured; 50 tokens if nothing is known). The tier is the
+    override with the highest `min_prompt_tokens` that this total reaches, whatever order the list comes in. The
+    whole request is priced at that tier, as the providers bill it. The card says so next to the cost, for example "Long-prompt price: over 100k tokens, $0.50/M input". Near
     a threshold (within 10% below it), the card warns that the price may jump. Example: Claude Haiku 5.5 is
     $0.10/M input up to 100k prompt tokens and $0.50/M beyond, so getting this wrong understates the cost 5×.
     The compare table and the × runs total use the same rule.
@@ -212,8 +214,8 @@ counts are never padded.
   from about 1× to 1.35× depending on content, so one overall ratio could land above the 10% margin on, say,
   dense code. A small deterministic classifier in the counting worker scores the input on cheap signals
   (share of non-Latin letters, share of `{}[]":,` characters, code markers like `function`, `def`, `;`
-  line endings and indentation, emoji share) and picks one of the five sample categories. Mixed inputs, where
-  no category clearly wins, use the **highest** ratio among the categories that score close, so the estimate errs
+  line endings and indentation, emoji share) and picks one of the five sample categories. Each category gets a score from 0 to 1. When the runner-up is within 0.15 of the top score, the input counts
+  as mixed and uses the **highest** ratio among the categories within 0.15 of the top, so the estimate errs
   high. Multi-file input is classified per file and summed. The results card names the category used ("counted
   as code"). The classifier has its own tests on the sample texts plus edge cases.
 - **Which models:** the newest few from each closed family's generation (Claude `claude-1` and `claude-2`, GPT,
@@ -225,9 +227,9 @@ counts are never padded.
 
 | Script | Network | What it does |
 | --- | --- | --- |
-| `tools/update_catalog.py` | OpenRouter, free | Fetches the catalog, keeps only the fields used, groups variants and aliases, writes `data/catalog.js` with the date. |
+| `tools/update_catalog.py` | OpenRouter, free | Fetches the catalog, keeps only the fields in §3.1 (including every `pricing.overrides` tier), groups variants and aliases, writes `data/catalog.js` with the date. `--self-test` fails if any source model with overrides loses them. |
 | `tools/fetch_tokenizers.py` | Hugging Face, free | Downloads the stored tokenizer set, records SHA-256 and size in `vendor/MANIFEST.json`, writes the `.js` wrappers. `--verify` re-checks hashes offline. |
-| `tools/calibrate.py` | OpenRouter, **paid** | Reads the key from the macOS Keychain (service `tokenscope-openrouter`) inside its own process, or from `OPENROUTER_API_KEY`; never prints, logs or writes it. `--dry-run` prints the model list and estimated cost without sending anything. `--max-usd` (default 0.75) aborts before starting if the estimate is higher. Writes `data/calibration.js`. Max runs it by hand, about monthly, then commits the result. |
+| `tools/calibrate.py` | OpenRouter, **paid** | Reads the key from the macOS Keychain (service `tokenscope-openrouter`) inside its own process, or from `OPENROUTER_API_KEY`; never prints, logs or writes it. `--dry-run` prints the model list and estimated cost without sending anything. `--max-usd` (default 0.75) aborts before starting if the estimate is higher. Picks models per §6 using `data/generations.js` (at least one per generation). Writes `data/calibration.js`: per model its generation, the reference used, a ratio per content category, an overall ratio, the wrapper overhead and the run date; per generation the median ratio per category and a `spread` flag when its models differ by more than 10%. Max runs it by hand, about monthly, then commits the result. |
 
 Max's OpenRouter key has a hard spend cap on OpenRouter's side (about $3). Expected cost per calibration run is
 about $0.20–$0.50.
