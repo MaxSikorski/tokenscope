@@ -20,8 +20,8 @@ JavaScript, running entirely on your own machine.
 ## What it does
 
 - **Exact counts where the tokenizer is public.** OpenAI's models and the open-weight families are counted with
-  their real tokenizers, right in your browser. Ten families are stored in the repo; others download theirs
-  with one click.
+  their real tokenizers, right in your browser. Tokenizers with an open license (Apache-2.0 or
+  MIT) are stored in the repo; the rest download straight from Hugging Face with one click.
 - **Honest estimates where it isn't.** Anthropic, Google and xAI don't publish their tokenizers, and some
   open-weight models aren't public on Hugging Face yet. Those counts are estimates, clearly labeled, calibrated
   against real counts where possible, and rounded up by 10%. I'd rather under-promise.

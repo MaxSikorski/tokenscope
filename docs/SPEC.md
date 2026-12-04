@@ -100,11 +100,19 @@ tokenizer, the table gets a new generation and calibration measures it. For othe
 Nova, …) there is one generation each until data shows otherwise: calibration flags a family whose measured
 models differ by more than 10% from each other, and that is the signal to split it.
 
-Tokenizer files stored in the repo (lazy-loaded, one `.js` wrapper each, hashes in `vendor/MANIFEST.json`):
-o200k, Qwen4, DeepSeek V4.1, Kimi K3.1, MiniMax M3.1, Tencent Hy4, Ergo, Mistral Large 4, Gemma 4 and MiMo
-V2.6. Each is minified and stored as a JSON string (`JSON.parse` of a string is faster than a JS object
-literal). Measured 2026-12-04: 106 MB for all ten (191 MB raw), about 34 MB gzipped. GitHub Pages serves them
-gzipped, so a visitor downloads 2–5 MB for the one they pick.
+**Licenses decide what's stored (Max, 2026-12-04).** A tokenizer file comes under its model's license, and
+storing it in this public repo means redistributing it. So only tokenizers whose model license is Apache-2.0
+or MIT are stored in the repo: o200k (Apache-2.0), Qwen4 (Apache-2.0), DeepSeek V4.1 (MIT), Gemma 4 (Apache-2.0)
+and MiMo V2.6 (MIT), about 52 MB. Models under their own licenses (Kimi K3.1, MiniMax M3.1, Tencent Hy4, Amazon
+Ergo, Mistral Large 4 on 2026-12-04) use **Get exact count**: the visitor's browser downloads the file straight
+from Hugging Face and caches it, so nothing is redistributed. `tools/fetch_tokenizers.py fetch --include-local`
+can also store them on Max's own machine in git-ignored `tokenizers/local/`, which the page loads when present.
+Every stored file's license is recorded in `vendor/MANIFEST.json` and `data/tokenizers.js`.
+
+Stored files are lazy-loaded, one `.js` wrapper each, hashes in `vendor/MANIFEST.json`. Each is minified and
+stored as a JSON string (`JSON.parse` of a string is faster than a JS object literal). Measured 2026-12-04: 108
+MB for all ten (191 MB raw), so about 52 MB for the five stored ones. GitHub Pages serves them gzipped, so a
+visitor downloads 2–5 MB for the one they pick.
 
 Not available without a Hugging Face login on 2026-12-04 (these fall back to an estimate until public):
 `zai-org/GLM-5.4`, `stepfun-ai/Step-5`, `meta-models/Muse-Spark-Open` (gated).
