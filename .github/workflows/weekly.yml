@@ -1,0 +1,77 @@
+name: Weekly catalog refresh
+
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+concurrency: {group: weekly-refresh, cancel-in-progress: false}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+          ref: main
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Refresh catalog
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898+github-actions[bot]@users.noreply.github.com'
+          uv run tools/update_catalog.py --self-test
+          uv run tools/update_catalog.py
+          uv run tools/update_catalog.py --validate data/catalog.js
+      - name: Commit and update release branch
+        run: |
+          set -euo pipefail
+          old_main=$(git rev-parse HEAD)
+          if git diff --quiet -- data/catalog.js; then
+            echo 'Catalog unchanged; skipping commit.'
+          else
+            git add -- data/catalog.js
+            git commit -m "Weekly model catalog refresh ($(date -u +%F))" -- data/catalog.js
+            git push origin HEAD:main
+          fi
+          if git show-ref --verify --quiet refs/remotes/origin/release; then
+            if [ "$(git rev-parse refs/remotes/origin/release)" = "$old_main" ]; then
+              git push origin HEAD:refs/heads/release
+            else
+              echo '::notice::Release branch has a different head; leaving it unchanged.'
+            fi
+          else
+            echo '::notice::Release branch does not exist; leaving it unchanged.'
+          fi
+      - name: Build and publish offline copy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git show-ref --verify --quiet refs/remotes/origin/release; then
+            ref=refs/remotes/origin/release
+            # A successful push above does not update the remote-tracking ref.
+            git fetch origin +refs/heads/release:refs/remotes/origin/release
+          else
+            ref=HEAD
+          fi
+          uv run --no-project python tools/build_offline.py "$ref"
+          sha256sum tokenscope-offline.zip > tokenscope-offline.zip.sha256
+          sha=$(git rev-parse "$ref")
+          short_sha=$(git rev-parse --short "$sha")
+          catalog_date=$(git show "$ref:data/catalog.js" | uv run --no-project python -c 'import json,sys; s=sys.stdin.read().strip(); p="(self.TS=self.TS||{}).catalog="; assert s.startswith(p) and s.endswith(";"); print(json.loads(s[len(p):-1])["fetchedAt"][:10])')
+          notes="A snapshot of the site at $short_sha with the model catalog from $catalog_date. Unzip it and double-click index.html."
+          git tag -f latest "$sha"
+          git push -f origin refs/tags/latest
+          if gh release view latest >/dev/null 2>&1; then
+            gh release edit latest --notes "$notes" --latest=false
+          else
+            gh release create latest --target "$sha" --title 'Tokenscope (latest offline copy)' --notes "$notes" --latest=false
+          fi
+          gh release upload latest tokenscope-offline.zip tokenscope-offline.zip.sha256 --clobber

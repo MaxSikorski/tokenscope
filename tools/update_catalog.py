@@ -9,6 +9,8 @@ from contextlib import redirect_stderr
 from datetime import datetime, timezone
 import json
 import io
+import math
+import os
 from pathlib import Path
 import re
 import sys
@@ -156,10 +158,90 @@ def render(models, source_count):
     return "\n".join(lines + ["  ]", "};", ""])
 
 
+def validate_catalog(text, any_date=False):
+    text = text.strip()
+    if not text.startswith(PRELUDE) or not text.endswith(";"):
+        raise ValueError("Invalid catalog wrapper")
+    data = json.loads(text[len(PRELUDE):-1])
+    if not isinstance(data, dict):
+        raise ValueError("Catalog must be an object")
+    stamp = data.get("fetchedAt")
+    if not isinstance(stamp, str) or not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z", stamp):
+        raise ValueError("fetchedAt must be an ISO UTC timestamp")
+    try:
+        fetched = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("fetchedAt must be an ISO UTC timestamp") from exc
+    if not any_date and fetched.date() != datetime.now(timezone.utc).date():
+        raise ValueError("fetchedAt is not today (UTC)")
+    models = data.get("models")
+    if not isinstance(models, list) or len(models) < 200:
+        raise ValueError("Catalog must contain at least 200 models")
+
+    def pricing(value):
+        if not isinstance(value, dict) or not isinstance(value.get("overrides"), list):
+            raise ValueError("Invalid pricing or overrides")
+        for tier in [value, *value["overrides"]]:
+            if not isinstance(tier, dict):
+                raise ValueError("Invalid price tier")
+            keys = ("in", "out", "cacheRead", "cacheWrite")
+            if tier is not value:
+                keys += ("minPrompt", "utcStart", "utcEnd")
+            for key in keys:
+                item = tier.get(key)
+                if key not in tier or (item is not None and (isinstance(item, bool) or
+                        not isinstance(item, (int, float)) or not math.isfinite(item) or item < 0)):
+                    raise ValueError(f"Invalid price or override field: {key}")
+
+    for model in models:
+        if not isinstance(model, dict):
+            raise ValueError("Invalid model row")
+        for key in ("id", "name"):
+            if not isinstance(model.get(key), str) or not model[key].strip():
+                raise ValueError(f"Invalid model {key}")
+        context = model.get("context")
+        if "context" not in model or (context is not None and
+                (type(context) is not int or context <= 0)):
+            raise ValueError("Invalid model context")
+        pricing(model.get("price"))
+        variants = model.get("variants")
+        if not isinstance(variants, dict):
+            raise ValueError("Invalid model variants")
+        for variant in variants.values():
+            pricing(variant)
+
+
 def self_test():
     def check(condition, message):
         if not condition:
             raise AssertionError(message)
+
+    valid_price = {"in": 0, "out": None, "cacheRead": 0, "cacheWrite": None, "overrides": []}
+    valid_row = {"id": "id", "name": "name", "context": 1, "price": valid_price, "variants": {}}
+    payload = {"fetchedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+               "models": [valid_row] * 200}
+    def encoded(value):
+        return PRELUDE + json.dumps(value) + ";"
+    validate_catalog(encoded(payload))
+    for field, bad in (("id", ""), ("name", None), ("context", 0),
+                       ("price", {**valid_price, "in": -1}),
+                       ("price", {**valid_price, "overrides": [{"minPrompt": float("inf")}]}),
+                       ("variants", {"bad": {**valid_price, "out": float("nan")}})):
+        broken = {**payload, "models": [{**valid_row, field: bad}] + [valid_row] * 199}
+        try:
+            validate_catalog(encoded(broken))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Accepted invalid {field}")
+    for broken in ({**payload, "models": [valid_row] * 199}, {**payload, "fetchedAt": "2026-99-99T00:00:00Z"},
+                   {**payload, "fetchedAt": "2000-01-01T00:00:00Z"}):
+        try:
+            validate_catalog(encoded(broken))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Accepted invalid catalog")
 
     data = json.loads((ROOT / "test/catalog_fixture.json").read_text())
     models, variants, aliases, dropped = transform(data)
@@ -252,9 +334,18 @@ def main():
     parser.add_argument("--offline", type=Path)
     parser.add_argument("--no-hf", action="store_true")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--validate", type=Path)
     args = parser.parse_args()
     if args.self_test:
         self_test()
+        return
+    if args.validate:
+        try:
+            validate_catalog(args.validate.read_text(encoding="utf-8"), os.environ.get("TS_VALIDATE_ANY_DATE") == "1")
+        except (OSError, ValueError) as exc:
+            print(f"Catalog validation failed: {exc}", file=sys.stderr)
+            sys.exit(1)
+        print("Catalog validation passed")
         return
     data = json.loads(args.offline.read_text()) if args.offline else read_url(SOURCE)
     models, variants, aliases, dropped = transform(data)
