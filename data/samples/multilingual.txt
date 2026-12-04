@@ -1,0 +1,13 @@
+Español: Antes de enviar un documento largo a un modelo de lenguaje, conviene saber cuántos tokens ocupa y cuánto costará.
+Français : Le texte est découpé en morceaux appelés jetons, et chaque modèle les découpe un peu différemment.
+Deutsch: Eine gute Schätzung ist ehrlich darüber, was sie weiß, und rechnet lieber etwas zu hoch als zu niedrig.
+Русский: Прежде чем отправить длинный документ модели, полезно узнать, сколько токенов он займёт.
+Ελληνικά: Κάθε μοντέλο χωρίζει το κείμενο σε κομμάτια με λίγο διαφορετικό τρόπο.
+العربية: قبل إرسال مستند طويل إلى نموذج لغوي، من المفيد معرفة عدد الرموز التي سيستخدمها.
+עברית: לפני ששולחים מסמך ארוך למודל שפה, כדאי לדעת כמה אסימונים הוא יתפוס.
+हिन्दी: किसी लंबे दस्तावेज़ को भाषा मॉडल को भेजने से पहले यह जानना उपयोगी है कि उसमें कितने टोकन होंगे।
+中文：在把一份很长的文档发送给语言模型之前，最好先知道它会占用多少个词元，以及大概要花多少钱。
+日本語：長い文書を言語モデルに送る前に、それが何トークンになり、いくらかかるのかを知っておくと便利です。
+한국어: 긴 문서를 언어 모델에 보내기 전에 몇 개의 토큰이 되는지, 비용이 얼마인지 알아두면 좋습니다.
+ไทย: ก่อนส่งเอกสารยาวไปยังโมเดลภาษา ควรรู้ว่าจะใช้โทเค็นกี่ตัวและมีค่าใช้จ่ายเท่าไร
+Tiếng Việt: Trước khi gửi một tài liệu dài cho mô hình ngôn ngữ, bạn nên biết nó dùng bao nhiêu token.

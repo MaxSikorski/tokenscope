@@ -1,0 +1,16 @@
+The workshop smelled of sawdust and coffee. Every Saturday morning, the old printer in the corner woke up with a
+cough, warmed its nozzle, and started laying down thin lines of plastic, one careful layer at a time. Nobody
+remembered who had bought it. It had simply always been there, like the radio that only picked up one station.
+
+Planning a project used to mean sketching on the back of an envelope. Now it means opening a laptop, asking a
+model a question, and watching paragraphs appear faster than anyone could read them. That speed is wonderful
+until the bill arrives. A prompt that looks short on screen can be surprisingly long once it is broken into
+tokens, and a long document pasted in "just for context" can quietly eat most of a context window.
+
+So the question is simple: before I send this, how big is it, and what will it cost? A good answer should be
+honest about what it knows. When the tokenizer is public, count exactly. When it is not, estimate, say so, and
+lean a little high, because it is better to be pleasantly surprised than caught short.
+
+Weather notes, Tuesday: overcast in the morning, clearing by noon, a light breeze from the northwest. High of
+fifty-eight degrees. The maple by the driveway has dropped about half its leaves; the oak is still holding on,
+stubborn as ever. Remember to clean the gutters before the first real storm, and order more filament.

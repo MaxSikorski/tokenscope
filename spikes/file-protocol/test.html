@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RUNNING</title>
+<!-- Spike for docs/SPEC.md §10 risk 2: what works from file:// in Chromium. Build gen/ with make_gen.py, then run: node run.mjs -->
+<pre id="out"></pre>
+<script src="gen/hf-src.js"></script>
+<script src="gen/pdfjs-src.js"></script>
+<script src="gen/sample-pdf.js"></script>
+<script>
+const R = {};
+const out = () => { document.getElementById("out").textContent = JSON.stringify(R, null, 1); };
+const step = async (name, fn) => { const t = performance.now(); try { R[name] = { ok: true, value: await fn() }; } catch (e) { R[name] = { ok: false, error: String(e && e.message || e) }; } R[name].ms = Math.round(performance.now() - t); out(); };
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("script load failed: " + src)); document.head.appendChild(s); });
+const PROSE = "The workshop smelled of sawdust and coffee. Every Saturday morning, the old printer in the corner woke up.";
+(async () => {
+  R.origin = location.origin; R.ua = navigator.userAgent;
+  await step("A_lazyScriptTag_10MB", async () => { await loadScript("gen/tok-deepseek.js"); return window.TOKDATA.json.length; });
+  await step("B_blobWorkerCount", async () => {
+    const code = window.HF_SRC + "\nself.onmessage = e => { const t0 = Date.now(); const tok = new self.HFTok.Tokenizer(JSON.parse(e.data.json), e.data.config); const ids = tok.encode(e.data.text, { add_special_tokens: false }).ids; postMessage({ n: ids.length, first: ids.slice(0, 5), loadAndCountMs: Date.now() - t0 }); };";
+    const fixed = code.replace("window.HFTok=", "self.HFTok=");
+    const w = new Worker(URL.createObjectURL(new Blob([fixed], { type: "text/javascript" })));
+    return await new Promise((res, rej) => { w.onmessage = e => res(e.data); w.onerror = e => rej(new Error(e.message || "worker error")); w.postMessage({ json: window.TOKDATA.json, config: window.TOKDATA.config, text: PROSE }); });
+  });
+  await step("C_indexedDB_10MB", async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open("ts-spike", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    await new Promise((res, rej) => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(window.TOKDATA.json, "tok"); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    const back = await new Promise((res, rej) => { const r = db.transaction("kv").objectStore("kv").get("tok"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    return back.length === window.TOKDATA.json.length;
+  });
+  await step("D_pdfjs_blobImport", async () => {
+    const lib = await import(URL.createObjectURL(new Blob([window.PDFJS_SRC], { type: "text/javascript" })));
+    lib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([window.PDFJS_WORKER_SRC], { type: "text/javascript" }));
+    const bytes = Uint8Array.from(atob(window.SAMPLE_PDF_B64), c => c.charCodeAt(0));
+    const pdf = await lib.getDocument({ data: bytes }).promise;
+    const page = await pdf.getPage(1); const tc = await page.getTextContent();
+    return { pages: pdf.numPages, text: tc.items.map(i => i.str).join(" ").slice(0, 80) };
+  });
+  await step("E_fetch_openrouter", async () => { const r = await fetch("https://openrouter.ai/api/v1/models"); const j = await r.json(); return j.data.length; });
+  await step("F_fetch_huggingface", async () => { const r = await fetch("https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/resolve/main/tokenizer_config.json"); return [r.status, (await r.text()).length]; });
+  await step("G_fetch_hf_api", async () => { const r = await fetch("https://huggingface.co/api/models/deepseek-ai/DeepSeek-V4.1-Flash?expand[]=siblings"); return (await r.json()).siblings.length; });
+  await step("H_localStorage", async () => { localStorage.setItem("ts", "1"); return localStorage.getItem("ts"); });
+  document.title = "DONE";
+})();
+</script>

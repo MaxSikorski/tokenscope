@@ -1,0 +1,20 @@
+{
+  "id": "order_8f3a2c91",
+  "created": "2026-11-28T14:03:22Z",
+  "customer": { "name": "Jordan Lee", "email": "jordan@example.com", "tier": "gold", "since": 2019 },
+  "items": [
+    { "sku": "PLA-1KG-BLK", "qty": 3, "unit_price": 19.99, "tags": ["filament", "pla", "black"] },
+    { "sku": "PETG-1KG-CLR", "qty": 1, "unit_price": 24.5, "tags": ["filament", "petg", "clear"] },
+    { "sku": "NOZ-04-HS", "qty": 2, "unit_price": 8.75, "tags": ["nozzle", "0.4mm", "hardened"] }
+  ],
+  "shipping": { "method": "ground", "cost": 7.95, "address": { "line1": "1200 Example Ave", "city": "Springfield", "region": "IL", "postal": "62701", "country": "US" } },
+  "totals": { "subtotal": 102.97, "tax": 8.24, "shipping": 7.95, "grand_total": 119.16, "currency": "USD" },
+  "flags": { "gift": false, "expedite": null, "notes": "Leave at side door." }
+}
+id,date,region,units,price,discount
+1001,2026-10-01,north,12,4.50,0.00
+1002,2026-10-01,south,7,4.50,0.10
+1003,2026-10-02,east,25,4.25,0.05
+1004,2026-10-02,west,3,4.75,0.00
+1005,2026-10-03,north,18,4.50,0.15
+<config version="2"><server host="127.0.0.1" port="8805" tls="false"/><cache enabled="true" ttl="3600"/></config>
