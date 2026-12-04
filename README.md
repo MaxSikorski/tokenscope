@@ -20,9 +20,11 @@ JavaScript, running entirely on your own machine.
 ## What it does
 
 - **Exact counts where the tokenizer is public.** OpenAI's models and the open-weight families are counted with
-  their real tokenizers, right in your browser.
-- **Honest estimates where it isn't.** Anthropic, Google and xAI don't publish their tokenizers, so those counts
-  are estimates, clearly labeled, calibrated against real counts, and rounded up by 10%. I'd rather under-promise.
+  their real tokenizers, right in your browser. Ten families are stored in the repo; others download theirs
+  with one click.
+- **Honest estimates where it isn't.** Anthropic, Google and xAI don't publish their tokenizers, and some
+  open-weight models aren't public on Hugging Face yet. Those counts are estimates, clearly labeled, calibrated
+  against real counts where possible, and rounded up by 10%. I'd rather under-promise.
 - **See the split.** A colorful token view shows exactly where each token starts and ends, with token IDs on
   hover.
 - **Cost that fits how you work.** Input cost, an expected-output box, cached-input and batch prices where a
@@ -42,12 +44,12 @@ JavaScript, running entirely on your own machine.
 
 | Models | How they're counted | Label |
 | --- | --- | --- |
-| OpenAI | OpenAI's own `o200k` tokenizer | Exact |
-| Open-weight (DeepSeek, Qwen, Kimi, MiniMax, Tencent Hy, Ergo, Mistral, Gemma, MiMo, …) | The model's own tokenizer from Hugging Face | Exact |
+| OpenAI | OpenAI's own `o200k` tokenizer | Exact for models known to use it; a brand-new generation shows Estimate until confirmed |
+| Open-weight (DeepSeek, Qwen, Kimi, MiniMax, Tencent Hy, Amazon Ergo, Mistral, Gemma, MiMo, …) | The model's own tokenizer from Hugging Face | Exact once its tokenizer is stored or downloaded; Estimate until then, or while its repo isn't public |
 | Anthropic, Google, xAI and other closed models | A reference count × a measured ratio for that model, +10% | Estimate |
 
 Before building the page, I checked that the browser tokenizer gives exactly the same counts as the official
-tokenizers for all ten stored families. The results are in [docs/SPEC.md §10](docs/SPEC.md).
+tokenizers for all ten stored families. The results are in [docs/SPEC.md §10](docs/SPEC.md#10-risk-checks-done-2026-12-04).
 
 ## Staying current
 
