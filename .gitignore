@@ -8,3 +8,4 @@ vendor/MANIFEST.local.json
 test-results/
 playwright-report/
 .uv-cache/
+test/screenshots/

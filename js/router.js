@@ -22,7 +22,7 @@
   }
 
   // SPEC §5: route stored tokenizers before OpenAI and downloadable models.
-  TS.route = function (id) {
+  TS.route = function (id, cachedBlobs = new Set()) {
     const resolved = TS.data.model(id);
     const model = resolved?.routingModel || { id, family: id.split('/')[0] };
     const generation = pickGeneration(model).id;
@@ -31,6 +31,11 @@
       tok && ((tok.blob && tok.blob === item.sourceBlob) ||
         (tok.sha256 && tok.sha256 === item.sourceSha256)));
     if (stored) return { kind: 'exact', tokenizerId: stored.id, generation };
+    // SPEC §5: a verified browser-cached tokenizer is an exact route.
+    const cachedKey = tok && (tok.blob || tok.sha256);
+    if (cachedKey && cachedBlobs.has(cachedKey)) {
+      return { kind: 'exact', tokenizerId: cachedKey, generation };
+    }
     const openai = model.lab === 'openai' && !model.openWeight;
     if (openai && TS.openaiO200k.some(pattern => pattern.test(model.id))) {
       return { kind: 'exact', tokenizerId: 'o200k', generation };

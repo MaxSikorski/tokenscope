@@ -71,3 +71,26 @@ test('fatal worker failure permits a fresh worker', async () => {
   instances[1].onmessage({ data: { type: 'loaded', id: 't' } });
   await second;
 });
+
+test('a preloaded browser-cached tokenizer loads without a script', async () => {
+  const posted = [];
+  class MockWorker {
+    postMessage(message) { posted.push(message); }
+    terminate() {}
+  }
+  const URL = { createObjectURL: () => 'blob:test', revokeObjectURL() {} };
+  const { TS } = context(['js/core.js', 'js/engine.js'], { Worker: MockWorker, URL, Blob });
+  TS.src = { hfTokenizers: '' };
+  TS.workerMain = () => {};
+  TS.tokenizers = [];
+  TS.tokData = { cachedblob: { json: '{}', config: {} } };
+  let scripts = 0;
+  TS.load = async () => { scripts++; };
+  const loading = TS.engine.ensure('cachedblob');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(posted[0].id, 'cachedblob', 'load posted');
+  assert.equal(scripts, 0, 'no script load');
+  TS.engine.start().onmessage({ data: { type: 'loaded', id: 'cachedblob' } });
+  await loading;
+  await assert.rejects(TS.engine.ensure('missing'), /Unknown tokenizer/, 'unknown still rejected');
+});

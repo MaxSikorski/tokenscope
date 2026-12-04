@@ -36,6 +36,15 @@ test('downloadable and model calibration use base', () => {
   assert.equal(route.calibrationKey, 'lab/base', 'base calibration key');
   assert.equal(route.reference, 'ref', 'base reference');
 });
+test('verified cached tokenizer routes as exact', () => {
+  const TS = setup();
+  TS.tokenizers = [];
+  assert.equal(TS.route('lab/base', new Set()).kind, 'downloadable');
+  const route = TS.route('lab/base', new Set(['hash']));
+  assert.equal(route.kind, 'exact');
+  assert.equal(route.tokenizerId, 'hash');
+  assert.equal(TS.route('~alias', new Set(['hash'])).kind, 'exact');
+});
 test('OpenAI reference and listed prefixes', () => {
   const TS = setup();
   assert.equal(TS.route('openai/gpt-4').reference, 'o200k', 'unlisted reference');
