@@ -38,3 +38,19 @@ test('the tool area is at most 1100px wide on desktop and stacks on a phone', as
   expect((await page.locator('.intro').boundingBox()).width).toBeLessThanOrEqual(600);
   expect(intro.width).toBeLessThanOrEqual(375);
 });
+
+test('blocked storage does not stop the page', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() {
+      throw new DOMException('Storage is blocked', 'SecurityError');
+    } });
+  });
+  await openPage(page, info);
+  await page.locator('#input-text').fill('hello world');
+  await expect(page.locator('#result-count .big')).toHaveText('2');
+  const before = await page.locator('html').getAttribute('data-theme');
+  await page.locator('#theme-toggle').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', before);
+  await page.locator('#pin-focus').click();
+  await expect(page.locator('#result-count .big')).toHaveText('2');
+});

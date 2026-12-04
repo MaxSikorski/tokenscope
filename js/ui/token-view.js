@@ -8,6 +8,7 @@
   let tokens = [];
   let hot = null;
   let lastKey = '';
+  let lastView = null;
 
   function $(id) {
     return document.getElementById(id);
@@ -67,9 +68,18 @@
     }
   }
 
+  // SPEC §4.3: price settings re-render the card, but the chips only change with their tokens.
+  function unchanged(view, reason) {
+    if (!lastView) return false;
+    return lastView.tokens === view.tokens && lastView.total === view.total &&
+      lastView.reason === reason && lastView.id === view.id;
+  }
+
   // SPEC §4.3: on by default for exact routes; first 20,000 tokens, then "Show all".
   function render(view) {
     const reason = reasonFor(view);
+    if (unchanged(view, reason)) return;
+    lastView = { tokens: view.tokens, total: view.total, reason, id: view.id };
     if (reason || !view.tokens) {
       clearChips();
       setNote(reason);
@@ -113,6 +123,11 @@
     placeTip(chip);
   }
 
+  // SPEC §4.3: the tooltip is fixed on <body>, so it follows its chip when the page scrolls.
+  function followScroll() {
+    if (hot) placeTip(hot);
+  }
+
   function hideTip() {
     if (hot) {
       hot.classList.remove('is-hot');
@@ -128,7 +143,8 @@
       if (chip) showTip(chip);
     });
     el.view.addEventListener('mouseleave', hideTip);
-    el.view.addEventListener('scroll', hideTip);
+    el.view.addEventListener('scroll', followScroll, { passive: true });
+    window.addEventListener('scroll', followScroll, { passive: true });
     el.toggle.addEventListener('change', () => callbacks.onToggle(el.toggle.checked));
     el.showAll.addEventListener('click', () => callbacks.onShowAll());
   }

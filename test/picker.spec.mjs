@@ -49,3 +49,19 @@ test('an unknown id offers "Refresh models"', async ({ page }, info) => {
   const button = page.locator('#model-unknown .refresh-models');
   await expect(button).toHaveText(/Refresh models from openrouter\.ai/);
 });
+
+test('arrow keys and Enter with no matches leave the focus model alone', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await openPage(page, info);
+  const before = await page.locator('#result-id').textContent();
+  await page.locator('#model-search').fill('zzzz no such model qqqq');
+  await page.locator('#model-search').press('ArrowDown');
+  await page.locator('#model-search').press('ArrowUp');
+  await page.locator('#model-search').press('Enter');
+  await expect(page.locator('#result-id')).toHaveText(before);
+  expect(await page.evaluate(() => TS.app.state.focusId)).toBe(before);
+  await page.locator('#input-text').fill('still counting');
+  await expect(page.locator('#result-count .big')).toHaveText('2');
+  expect(errors).toEqual([]);
+});

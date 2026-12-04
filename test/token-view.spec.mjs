@@ -4,6 +4,12 @@ import { openPage, selectModel, typeText, resultCount, sample, expected } from '
 
 const chips = '#token-view .tok';
 
+// Wait until the pop-in animation (GSAP, cleared when done) has finished on every chip.
+async function settled(page) {
+  await expect.poll(() => page.locator(chips).evaluateAll(nodes =>
+    nodes.every(node => getComputedStyle(node).transform === 'none'))).toBe(true);
+}
+
 test('exact routes show one chip per token, on by default', async ({ page }, info) => {
   await openPage(page, info);
   await expect(page.locator('#token-toggle')).toBeChecked();
@@ -40,6 +46,7 @@ test('hover brightens, glows, grows and shows the token id and index', async ({ 
   await typeText(page, 'Hello there, friend');
   const chip = page.locator(chips).nth(1);
   await expect(chip).toHaveText('·there');
+  await settled(page);
   await chip.hover();
   await expect(chip).toHaveClass(/is-hot/);
   await expect(page.locator('#token-tip')).toBeVisible();
@@ -79,4 +86,33 @@ test('the toggle turns the token view off', async ({ page }, info) => {
   await page.locator('#token-toggle').uncheck();
   await expect(page.locator(chips)).toHaveCount(0);
   await expect(page.locator('#token-note')).toHaveText('Token view is off.');
+});
+
+test('the tooltip appears next to the hovered chip', async ({ page }, info) => {
+  await openPage(page, info);
+  await typeText(page, sample('prose.txt'));
+  const chip = page.locator(chips).nth(40);
+  await chip.scrollIntoViewIfNeeded();
+  await settled(page);
+  await chip.hover();
+  await expect(page.locator('#token-tip')).toBeVisible();
+  const box = await chip.boundingBox();
+  const tip = await page.locator('#token-tip').boundingBox();
+  const gap = Math.min(Math.abs(box.y - (tip.y + tip.height)), Math.abs(tip.y - (box.y + box.height)));
+  expect(gap).toBeLessThan(20);
+  expect(tip.x).toBeLessThan(box.x + box.width);
+  expect(tip.x + tip.width).toBeGreaterThan(box.x);
+  expect(await page.locator('#token-tip').evaluate(node => node.parentElement.tagName)).toBe('BODY');
+});
+
+test('cost settings do not rebuild the token chips', async ({ page }, info) => {
+  await openPage(page, info);
+  await typeText(page, sample('prose.txt'));
+  await expect(page.locator(chips)).toHaveCount(expected.o200k['prose.txt']);
+  await page.locator(chips).first().evaluate(node => { node.dataset.marker = 'kept'; });
+  await page.locator('#output-tokens').fill('1234');
+  await page.locator('#runs').fill('3');
+  await page.locator('#cached-share').fill('40');
+  await expect(page.locator('#cost-caption')).toHaveText('for 3 runs');
+  await expect(page.locator(chips).first()).toHaveAttribute('data-marker', 'kept');
 });

@@ -114,3 +114,17 @@ test('clicking a row focuses that model', async ({ page }, info) => {
   const first = (await rowIds(page))[0];
   await expect(page.locator('#result-id')).toHaveText(first);
 });
+
+test('a row still counting shows — for its cost, not $0', async ({ page }, info) => {
+  await openPage(page, info);
+  await page.evaluate(() => {
+    const original = TS.engine.count;
+    TS.engine.count = (id, text, options) =>
+      id === 'o200k' ? original(id, text, options) : new Promise(() => {});
+  });
+  await typeText(page, 'a few words to count');
+  await expect(page.locator('#result-count .big')).toHaveText('5');
+  const costs = page.locator('#compare-table tbody .cost');
+  await expect(costs.first()).toHaveText('—');
+  expect(new Set(await costs.allTextContents())).toEqual(new Set(['—']));
+});

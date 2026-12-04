@@ -24,11 +24,18 @@
     };
   }
 
-  // SPEC §4.2: the Batch toggle uses the model's `:batch` variant; a typed `:variant` id keeps its own.
+  // SPEC §4.2: an explicitly chosen variant other than `:batch` (e.g. `:tee`) keeps its own prices.
+  function fixedVariant(selection) {
+    const chosen = selection.variant;
+    return chosen && chosen !== selection.model.variants?.batch ? chosen : null;
+  }
+
+  // SPEC §4.2: otherwise the Batch toggle picks the `:batch` prices; off means the base prices.
   function variantFor(selection, current) {
+    const fixed = fixedVariant(selection);
+    if (fixed) return fixed;
     const batch = selection.model.variants?.batch;
-    if (current.batch && batch) return batch;
-    return selection.variant;
+    return current.batch && batch ? batch : null;
   }
 
   // SPEC §4.2: one pricing rule for the card, the compare table and the × runs total.
@@ -191,7 +198,7 @@
   }
 
   function renderBatch(view) {
-    const hasBatch = Boolean(view.selection.model.variants?.batch);
+    const hasBatch = Boolean(view.selection.model.variants?.batch) && !fixedVariant(view.selection);
     el.batchRow.hidden = !hasBatch;
   }
 

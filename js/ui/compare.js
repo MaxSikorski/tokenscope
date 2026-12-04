@@ -47,7 +47,7 @@
     if (key === 'name') return TS.ui.picker.shortName(row.selection.model).toLowerCase();
     if (key === 'tokens') return row.result ? row.result.count : null;
     if (key === 'context') return row.contextShare;
-    if (key === 'cost') return row.price ? row.price.total : null;
+    if (key === 'cost') return row.price && !row.pending ? row.price.total : null;
     return null;
   }
 
@@ -77,8 +77,9 @@
     return TS.fmt.percent(row.contextShare);
   }
 
+  // SPEC §4.4: no cost until the row's count is in.
   function costCell(row) {
-    if (!row.price || row.price.total == null) return '—';
+    if (row.pending || !row.price || row.price.total == null) return '—';
     return TS.fmt.usd(row.price.total);
   }
 

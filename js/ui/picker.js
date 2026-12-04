@@ -126,12 +126,14 @@
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       open();
+      // SPEC §4.2: with no matches there is nothing to move to.
+      if (!options.length) return;
       const step = event.key === 'ArrowDown' ? 1 : -1;
       setActive(Math.max(0, Math.min(options.length - 1, active + step)));
     } else if (event.key === 'Enter') {
       event.preventDefault();
       if (jumpToId(el.search.value)) return;
-      if (active >= 0) choose(options[active]);
+      if (active >= 0 && options[active]) choose(options[active]);
     } else if (event.key === 'Escape') {
       close();
       el.search.blur();
