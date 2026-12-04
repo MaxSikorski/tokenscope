@@ -20,41 +20,6 @@
     "multilingual.txt": 472,
     "prose.txt": 308
   },
-  "kimi-k3": {
-    "code.txt": 402,
-    "emoji.txt": 312,
-    "json.txt": 508,
-    "multilingual.txt": 596,
-    "prose.txt": 305
-  },
-  "minimax-m3": {
-    "code.txt": 405,
-    "emoji.txt": 301,
-    "json.txt": 505,
-    "multilingual.txt": 544,
-    "prose.txt": 304
-  },
-  "hy4": {
-    "code.txt": 408,
-    "emoji.txt": 305,
-    "json.txt": 519,
-    "multilingual.txt": 490,
-    "prose.txt": 310
-  },
-  "ergo": {
-    "code.txt": 477,
-    "emoji.txt": 338,
-    "json.txt": 597,
-    "multilingual.txt": 367,
-    "prose.txt": 307
-  },
-  "mistral-large-4": {
-    "code.txt": 403,
-    "emoji.txt": 311,
-    "json.txt": 509,
-    "multilingual.txt": 417,
-    "prose.txt": 319
-  },
   "gemma-4": {
     "code.txt": 481,
     "emoji.txt": 317,

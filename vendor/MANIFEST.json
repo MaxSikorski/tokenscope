@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-04T20:01:12.706827Z",
+  "generated": "2026-12-04T20:08:38.390249Z",
   "files": [
     {
       "path": "data/tokenizers.js",
@@ -52,8 +52,8 @@
     },
     {
       "path": "test/expected_counts.json",
-      "bytes": 1347,
-      "sha256": "a81640abf69fb6447202c6d3e8c2db660767862284b9f084ac60f58d85b31d10",
+      "bytes": 673,
+      "sha256": "681bce9ae924305250a71d7797831236fcdec0bf2d60f4191de356ef75891577",
       "inputs": [
         {
           "url": "https://huggingface.co/openai/gpt-oss-safeguard-20b/resolve/8a11e17b25c973a24099d4016bf2e17dd7ec1574/tokenizer.json",
@@ -78,50 +78,6 @@
         {
           "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/resolve/314113f8a7dadb388215396ba5fbee2c610a04d6/tokenizer_config.json",
           "sha256": "6ac8c8dc065ed118161d02dd532749ae3f52c243deac27872134fae2f50d8547"
-        },
-        {
-          "url": "https://huggingface.co/moonshotai/Kimi-K3.1-Pro/resolve/80aff651e9b2d2f5b9f70f92a0a7a77054418e16/tiktoken.model",
-          "sha256": "b6c497a7469b33ced9c38afb1ad6e47f03f5e5dc05f15930799210ec050c5103"
-        },
-        {
-          "url": "https://huggingface.co/moonshotai/Kimi-K3.1-Pro/resolve/80aff651e9b2d2f5b9f70f92a0a7a77054418e16/tokenizer_config.json",
-          "sha256": "9fc322181b8ec44236e148916aea4b6c2467b66ded7bfaff0efe623ad750b852"
-        },
-        {
-          "url": "https://huggingface.co/moonshotai/Kimi-K3.1-Pro/resolve/80aff651e9b2d2f5b9f70f92a0a7a77054418e16/tokenization_kimi.py",
-          "sha256": "204ee39fbf13a6d6608b0d3ca1b4b04a14ac5f0a062a7fdee02e61f5d936f9c6"
-        },
-        {
-          "url": "https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash/resolve/ce7f4df87d2e05262f5775f373dac4772f134041/tokenizer.json",
-          "sha256": "bb1f1626cf01448f1e3b6036d0a061ffc66c91d9046aada14ea23a5441b5ad6e"
-        },
-        {
-          "url": "https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash/resolve/ce7f4df87d2e05262f5775f373dac4772f134041/tokenizer_config.json",
-          "sha256": "15caca9f74fbce9b86dc014e9324cbefa56703d81ccd6d56020faa1c41d2eae5"
-        },
-        {
-          "url": "https://huggingface.co/tencent/Hy4/resolve/d5189e504c89ca3bcf58a2d1b58e5a9f2ecdbe3d/tokenizer.json",
-          "sha256": "2e3f3d22065c2be5765ce99ab2410411ae338b32ce809ea20dcdb61d00198e83"
-        },
-        {
-          "url": "https://huggingface.co/tencent/Hy4/resolve/d5189e504c89ca3bcf58a2d1b58e5a9f2ecdbe3d/tokenizer_config.json",
-          "sha256": "7efd9a50a889d164d34f5bb34bd257822feb11117e40fe4c292b24719648d7ad"
-        },
-        {
-          "url": "https://huggingface.co/Amazon-FMR/Ergo/resolve/6c3135eb42c8ef2ae46eb693e1a503f57432ff26/tokenizer.json",
-          "sha256": "c93b11a3d64e1cd925d2264178fce1741f31bf44d20ee1f2259ea2bdd01f8282"
-        },
-        {
-          "url": "https://huggingface.co/Amazon-FMR/Ergo/resolve/6c3135eb42c8ef2ae46eb693e1a503f57432ff26/tokenizer_config.json",
-          "sha256": "de4a4da1aa15630d853359abaae977b0dc5c1566b97b0925eacdc03942e2b627"
-        },
-        {
-          "url": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/resolve/6c0166e17ab8a3d504ff1553804abec9fb0993dc/tokenizer.json",
-          "sha256": "23a444357919e98375ac640bdd08723430ba5965da96c5f920ee2bad2390dc3e"
-        },
-        {
-          "url": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/resolve/6c0166e17ab8a3d504ff1553804abec9fb0993dc/tokenizer_config.json",
-          "sha256": "a59f7d3adae11a22b54697829a32e2b7935c498b70e598cbffcb2de18a55cb35"
         },
         {
           "url": "https://huggingface.co/google/gemma-4-26B-A4B-it/resolve/4d7ae4984b7db7de8f8457170b3f1a419ee76d52/tokenizer.json",

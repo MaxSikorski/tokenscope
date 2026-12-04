@@ -12,6 +12,7 @@ import io
 import json
 from pathlib import Path
 import re
+import shutil
 import sys
 import tarfile
 import tempfile
@@ -88,6 +89,12 @@ def validate_manifest(manifest):
         seen.add(p)
 
 
+def validate_licenses(spec):
+    for item in spec['tokenizers']:
+        if item['store'] == 'repo' and item['license'].lower() not in ('apache-2.0', 'mit'):
+            raise ValueError(f"{item['id']}: repo storage requires an Apache-2.0 or MIT license (got {item['license']})")
+
+
 def self_test():
     def check(condition, message):
         if not condition:
@@ -107,6 +114,9 @@ def self_test():
     for bad in [valid + '\npat_str += "x"', valid + '\npat_str = "x"', valid + '\npat_str: str = "x"', valid + '\nsetattr(obj, "pat_str", "x")', 'pat_str = "wrong"']:
         rejects(lambda: pattern_from_source(bad))
     check(git_blob(b'hello') == 'b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0', 'git blob')
+    rejects(lambda: validate_licenses({'tokenizers':[{'id':'fixture', 'store':'repo', 'license':'other'}]}))
+    with tempfile.TemporaryDirectory() as temp:
+        check(not Path(temp).resolve().is_relative_to(ROOT.resolve()), 'staging directory is inside ROOT')
     e = {'path':'a', 'bytes':5, 'sha256':'a'*64, 'inputs':[{'url':'https://example.test/a', 'sha256':'b'*64}], 'version_or_revision':'1', 'license':'Apache-2.0'}
     validate_manifest({'generated':'x', 'files':[e]})
     for key, value in [('path','../bad'), ('sha256','bad'), ('inputs',[{'url':'x','sha256':'bad'}])]:
@@ -160,12 +170,13 @@ def license_path(spec):
 
 def inventory(spec, local=False):
     if local:
-        return {f"tokenizers/local/{i['id']}.js" for i in spec['tokenizers'] if i['store'] == 'local'} | {'data/tokenizers.local.js'}
+        return {f"tokenizers/local/{i['id']}.js" for i in spec['tokenizers'] if i['store'] == 'local'} | {'data/tokenizers.local.js', 'test/expected_counts.local.json'}
     return {f"tokenizers/{i['id']}.js" for i in spec['tokenizers'] if i['store'] == 'repo'} | {license_path(i) for i in spec['libraries']} | {'vendor/hf-tokenizers.src.js', 'vendor/pdfjs.src.js', 'vendor/gsap.min.js', 'data/tokenizers.js', 'test/expected_counts.json'}
 
 
 def verify(include_local=False, quiet=False):
     spec = json.loads(SOURCES.read_bytes())
+    validate_licenses(spec)
     for local in ([False, True] if include_local else [False]):
         path = ROOT / ('vendor/MANIFEST.local.json' if local else 'vendor/MANIFEST.json')
         manifest = json.loads(path.read_bytes())
@@ -183,8 +194,9 @@ def verify(include_local=False, quiet=False):
 
 
 def fetch(only, include_local):
-    from tokenizers import Tokenizer
     spec = json.loads(SOURCES.read_bytes())
+    validate_licenses(spec)
+    from tokenizers import Tokenizer
     eligible = [i for i in spec['tokenizers'] if i['store'] == 'repo' or include_local]
     ids = {i['id'] for i in eligible}
     if set(only) - ids:
@@ -192,9 +204,13 @@ def fetch(only, include_local):
     if only:
         verify(include_local=include_local, quiet=True)
     texts = samples()
-    expected = json.loads((ROOT / 'test/expected_counts.json').read_bytes())
-    if set(expected) != {i['id'] for i in spec['tokenizers']}:
-        raise ValueError('expected counts must contain all tokenizer IDs')
+    expected = {}
+    for local in ([False, True] if include_local else [False]):
+        counts_path = ROOT / ('test/expected_counts.local.json' if local else 'test/expected_counts.json')
+        expected[local] = json.loads(counts_path.read_bytes()) if only and counts_path.exists() else {}
+        required_ids = {i['id'] for i in spec['tokenizers'] if (i['store'] == 'local') == local}
+        if only and set(expected[local]) != required_ids:
+            raise ValueError(f"{'local' if local else 'repo'} expected counts must contain the corresponding tokenizer IDs")
     outputs, entries, catalogs = {}, {}, {False:{}, True:{}}
     if only:
         for local in ([False, True] if include_local else [False]):
@@ -209,7 +225,7 @@ def fetch(only, include_local):
         data = data.encode('utf-8') if isinstance(data, str) else data
         outputs[path] = data
         entries[path] = {'path':path, 'bytes':len(data), 'sha256':sha(data), 'inputs':inputs, 'version_or_revision':version, 'license':license}
-    with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+    with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
         for item in eligible:
             ident = item['id']
@@ -263,7 +279,7 @@ def fetch(only, include_local):
             catalogs[local][ident] = {'id':ident, 'label':item['label'], 'file':path, 'bytes':entries[path]['bytes'], 'sha256':entries[path]['sha256'], 'hfRepo':repo, 'revision':revision, 'sourceFile':item['file'], 'sourceBlob':git_blob(raw), 'sourceSha256':sha(raw), 'license':item['license']}
             if item.get('license_url'):
                 catalogs[local][ident]['licenseUrl'] = item['license_url']
-            expected[ident] = reference
+            expected[local][ident] = reference
             print(f'{ident}: source {len(raw)/1e6:.2f} MB, stored {entries[path]["bytes"]/1e6:.2f} MB, counts {compact(reference)}')
         library_inputs = {}
         for lib in spec['libraries']:
@@ -306,7 +322,10 @@ def fetch(only, include_local):
             ordered = [catalogs[local][i['id']] for i in spec['tokenizers'] if (i['store'] == 'local') == local]
             path = 'data/tokenizers.local.js' if local else 'data/tokenizers.js'
             add(path, '(self.TS=self.TS||{}).' + ('tokenizersLocal' if local else 'tokenizers') + '=' + compact(ordered) + ';', [inp for i in ordered for inp in entries[i['file']]['inputs']], '1', 'Project')
-        add('test/expected_counts.json', json.dumps(expected, ensure_ascii=False, indent=2) + '\n', [inp for i in eligible for inp in entries[f"tokenizers/{'local/' if i['store'] == 'local' else ''}{i['id']}.js"]['inputs']], '1', 'Project')
+        for local in ([False, True] if include_local else [False]):
+            path = 'test/expected_counts.local.json' if local else 'test/expected_counts.json'
+            items = [i for i in eligible if (i['store'] == 'local') == local]
+            add(path, json.dumps(expected[local], ensure_ascii=False, indent=2) + '\n', [inp for i in items for inp in entries[f"tokenizers/{'local/' if local else ''}{i['id']}.js"]['inputs']], '1', 'Project')
         for local in ([False, True] if include_local else [False]):
             required = inventory(spec, local)
             if not required <= entries.keys():
@@ -322,7 +341,7 @@ def fetch(only, include_local):
                 raise ValueError(f'staging mismatch: {path}')
         for path in outputs:
             dest = ROOT / path; dest.parent.mkdir(parents=True, exist_ok=True)
-            (tmp / 'stage' / path).replace(dest)
+            shutil.move(str(tmp / 'stage' / path), str(dest))
         # Remove legacy public copies of tokenizers now restricted to local storage.
         for item in spec['tokenizers']:
             if item['store'] == 'local':
