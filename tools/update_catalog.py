@@ -5,8 +5,10 @@
 """Refresh the offline model catalog from OpenRouter and Hugging Face."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stderr
 from datetime import datetime, timezone
 import json
+import io
 from pathlib import Path
 import re
 import sys
@@ -39,15 +41,25 @@ def number(value):
     return None if value is None or value == "" else float(value)
 
 
+def price_number(value):
+    value = number(value)
+    return None if value == -1 else value
+
+
 def price(source):
     source = source or {}
-    result = {out: number(source.get(key)) for out, key in (
+    result = {out: price_number(source.get(key)) for out, key in (
         ("in", "prompt"), ("out", "completion"),
         ("cacheRead", "input_cache_read"), ("cacheWrite", "input_cache_write"))}
     result["overrides"] = []
     for tier in source.get("overrides") or []:
-        entry = {"minPrompt": number(tier.get("min_prompt_tokens"))}
-        entry.update({out: number(tier.get(key)) for out, key in (
+        entry = {"minPrompt": number(tier.get("min_prompt_tokens")),
+                 "utcStart": number(tier.get("utc_start")),
+                 "utcEnd": number(tier.get("utc_end"))}
+        if entry["minPrompt"] is None and (entry["utcStart"] is None or entry["utcEnd"] is None):
+            print(f"Warning: dropping override without a prompt threshold or complete UTC window: {tier}", file=sys.stderr)
+            continue
+        entry.update({out: price_number(tier.get(key)) for out, key in (
             ("in", "prompt"), ("out", "completion"),
             ("cacheRead", "input_cache_read"), ("cacheWrite", "input_cache_write"))})
         result["overrides"].append(entry)
@@ -66,7 +78,7 @@ def transform(data):
         target = (entry.get("alias_target") or {}).get("slug")
         if target and target in by_id:
             folded[ident] = ("alias", target)
-        elif not target and (entry.get("architecture") or {}).get("tokenizer") == "Router":
+        elif (entry.get("architecture") or {}).get("tokenizer") == "Router":
             dropped.append(ident)
         elif not target and ":" in ident and ident.rsplit(":", 1)[0] in by_id:
             folded[ident] = ("variant", ident.rsplit(":", 1)[0])
@@ -145,59 +157,93 @@ def render(models, source_count):
 
 
 def self_test():
+    def check(condition, message):
+        if not condition:
+            raise AssertionError(message)
+
     data = json.loads((ROOT / "test/catalog_fixture.json").read_text())
     models, variants, aliases, dropped = transform(data)
     by_id = {m["id"]: m for m in models}
-    assert variants >= 2 and aliases >= 1
-    assert "batch" in by_id["openai/gpt-6.2-astra-pro"]["variants"]
-    assert "free" in by_id["liquid/lfm-3-1.7b"]["variants"]
-    assert "~google/gemini-hydrogen-latest" in by_id["google/gemini-4-hydrogen"]["aliases"]
-    assert "~google/gemini-hydrogen-latest" not in by_id
-    assert "~x-ai/grok-latest" in by_id["x-ai/grok-4.7"]["aliases"]
-    assert by_id["~x-ai/grok-latest"]["aliasOf"] == "x-ai/grok-4.7"
-    assert (by_id["~x-ai/grok-latest"]["price"] != by_id["x-ai/grok-4.7"]["price"]
-            or by_id["~x-ai/grok-latest"]["context"] != by_id["x-ai/grok-4.7"]["context"])
-    assert "openrouter/auto" in dropped and "openrouter/auto" not in by_id
-    assert by_id["openai/gpt-6.2-astra-pro"]["lab"] == "openai"
-    assert by_id["openai/gpt-6.2-astra-pro"]["family"] == "gpt"
-    assert by_id["minimax/minimax-m4"]["family"] == "minimax"
-    assert by_id["minimax/minimax-m4"]["hf"] is None
-    assert isinstance(by_id["openai/gpt-6.2-astra-pro"]["price"]["in"], float)
-    source_override_count = sum(bool((entry.get("pricing") or {}).get("overrides"))
-                                for entry in data["data"])
+    check(variants >= 2 and aliases >= 1, "Expected folded variants and aliases")
+    check("batch" in by_id["openai/gpt-6.2-astra-pro"]["variants"], "Batch variant missing")
+    check("free" in by_id["liquid/lfm-3-1.7b"]["variants"], "Free variant missing")
+    check("~google/gemini-hydrogen-latest" in by_id["google/gemini-4-hydrogen"]["aliases"], "Folded alias missing")
+    check("~google/gemini-hydrogen-latest" not in by_id, "Equivalent alias retained")
+    check("~x-ai/grok-latest" in by_id["x-ai/grok-4.7"]["aliases"], "Grok alias missing")
+    check(by_id["~x-ai/grok-latest"]["aliasOf"] == "x-ai/grok-4.7", "Different alias not retained")
+    check(by_id["~x-ai/grok-latest"]["price"] != by_id["x-ai/grok-4.7"]["price"]
+          or by_id["~x-ai/grok-latest"]["context"] != by_id["x-ai/grok-4.7"]["context"], "Retained alias is equivalent")
+    for ident in ("openrouter/auto", "~unbiased/pareto-latest"):
+        check(ident in dropped and ident not in by_id, f"Router not dropped: {ident}")
+    check(by_id["openai/gpt-6.2-astra-pro"]["lab"] == "openai", "Incorrect lab")
+    check(by_id["openai/gpt-6.2-astra-pro"]["family"] == "gpt", "Incorrect GPT family")
+    check(by_id["minimax/minimax-m4"]["family"] == "minimax", "Incorrect MiniMax family")
+    check(by_id["minimax/minimax-m4"]["hf"] is None, "Empty HF ID not normalized")
+    check(isinstance(by_id["openai/gpt-6.2-astra-pro"]["price"]["in"], float), "Price not numeric")
+
+    numeric = lambda value: isinstance(value, (int, float)) and not isinstance(value, bool)
+    for model in models:
+        for label, pricing in [(model["id"], model["price"]), *(
+                (f"{model['id']}:{suffix}", variant) for suffix, variant in model["variants"].items())]:
+            for tier in [pricing, *pricing["overrides"]]:
+                for key in ("in", "out", "cacheRead", "cacheWrite"):
+                    value = tier[key]
+                    check(value is None or (numeric(value) and value >= 0), f"Invalid {key} price for {label}: {value}")
+            for tier in pricing["overrides"]:
+                check(numeric(tier["minPrompt"]) or (numeric(tier["utcStart"]) and numeric(tier["utcEnd"])),
+                      f"Override has no valid condition for {label}: {tier}")
+
+    flash = by_id["minimax/minimax-m3.1-flash"]["price"]
+    check(flash["in"] == 0.000000075, "Incorrect MiniMax base price")
+    check(flash["overrides"] == [
+        {"minPrompt": None, "utcStart": 1500, "utcEnd": 100, "in": 0.000000075,
+         "out": 0.0000003, "cacheRead": 0.0000000075, "cacheWrite": None},
+        {"minPrompt": None, "utcStart": 100, "utcEnd": 1500, "in": 0.00000015,
+         "out": 0.0000006, "cacheRead": 0.000000015, "cacheWrite": None},
+    ], "Incorrect MiniMax time windows")
+    dynamic = price({"prompt": "-1", "completion": "-1", "input_cache_read": "-1",
+                     "input_cache_write": "-1", "overrides": [{"min_prompt_tokens": 1,
+                     "prompt": "-1", "completion": "-1", "input_cache_read": "-1", "input_cache_write": "-1"}]})
+    for tier in [dynamic, *dynamic["overrides"]]:
+        check(all(tier[key] is None for key in ("in", "out", "cacheRead", "cacheWrite")), "Dynamic price not normalized")
+
+    warnings = io.StringIO()
+    with redirect_stderr(warnings):
+        malformed = price({"overrides": [{"prompt": "1"}, {"utc_start": 1500, "prompt": "1"}]})
+    check(not malformed["overrides"], "Invalid overrides retained")
+    check(warnings.getvalue().count("Warning:") == 2, "Invalid override warnings missing")
+
+    source_override_count = sum(bool((entry.get("pricing") or {}).get("overrides")) for entry in data["data"])
     output_override_count = sum(bool(model["price"]["overrides"])
                                 + sum(bool(variant["overrides"]) for variant in model["variants"].values())
                                 for model in models)
-    assert source_override_count == output_override_count == 5
+    check(source_override_count == output_override_count == 6, "Override count mismatch")
     for entry in data["data"]:
-        overrides = (entry.get("pricing") or {}).get("overrides") or []
-        if not overrides:
+        if not (entry.get("pricing") or {}).get("overrides"):
             continue
         ident = entry["id"]
         if ident in by_id:
             actual = by_id[ident]["price"]["overrides"]
         elif (entry.get("alias_target") or {}).get("slug") in by_id:
             target = entry["alias_target"]["slug"]
-            assert ident in by_id[target]["aliases"]
+            check(ident in by_id[target]["aliases"], f"Alias missing: {ident}")
             actual = by_id[target]["price"]["overrides"]
         elif ":" in ident and ident.rsplit(":", 1)[0] in by_id:
             base, suffix = ident.rsplit(":", 1)
             actual = by_id[base]["variants"][suffix]["overrides"]
         else:
             raise AssertionError(f"Overrides lost for {ident}")
-        assert actual == price(entry["pricing"])["overrides"]
-        assert all(isinstance(t["minPrompt"], (int, float)) for t in actual)
-    assert render(models, len(data["data"])).startswith(PRELUDE)
+        check(actual == price(entry["pricing"])["overrides"], f"Overrides changed for {ident}")
+    check(render(models, len(data["data"])).startswith(PRELUDE), "Invalid catalog prelude")
     generations = (ROOT / "data/generations.js").read_text()
-    assert re.fullmatch(r'\(self\.TS=self\.TS\|\|\{\}\)\.generations=\[\s*\{family:"claude",id:"claude-1".*?\},\s*\{family:"claude",id:"claude-2".*?\}\s*\];\s*', generations, re.S)
-    # Quote JavaScript object keys; the supplied file otherwise uses JSON values.
+    check(re.fullmatch(r'\(self\.TS=self\.TS\|\|\{\}\)\.generations=\[\s*\{family:"claude",id:"claude-1".*?\},\s*\{family:"claude",id:"claude-2".*?\}\s*\];\s*', generations, re.S), "Invalid generations format")
     body = generations.split("=", 3)[-1].strip().removesuffix(";")
     body = re.sub(r'(?<=[{,])(\w+):', r'"\1":', body)
     entries = json.loads(body)
     pattern = entries[0]["match"][0]
-    assert re.search(pattern, "anthropic/claude-opus-4.6")
-    assert not re.search(pattern, "anthropic/claude-opus-4.7")
-    assert entries[1]["newest"] is True
+    check(re.search(pattern, "anthropic/claude-opus-4.6"), "Claude 4.6 generation missing")
+    check(not re.search(pattern, "anthropic/claude-opus-4.7"), "Claude 4.7 incorrectly matched")
+    check(entries[1]["newest"] is True, "Newest generation incorrect")
     print("Self-test passed")
 
 

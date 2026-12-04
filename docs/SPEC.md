@@ -46,7 +46,7 @@ is about 0.9 MB. Checked 2026-12-04: 470 models. Fields used per model:
 | `context_length`, `top_provider.max_completion_tokens` | context gauge |
 | `pricing.prompt`, `pricing.completion` (USD per token, as strings) | cost |
 | `pricing.input_cache_read` (346 of 470 models) | cached-input price |
-| `pricing.overrides` (85 of 470 models): a list of `{min_prompt_tokens, prompt, completion, input_cache_read, …}` | tiered prices for long prompts (§4.2) |
+| `pricing.overrides` (85 of 470 models): a list of `{min_prompt_tokens, prompt, completion, input_cache_read, …}` (long-prompt tiers) or `{utc_start, utc_end, prompt, …}` (time-of-day prices, HHMM in UTC, may wrap past midnight) | tiered and time-of-day prices (§4.2) |
 | `architecture.tokenizer` (`GPT`, `Claude`, `Gemini`, `Grok`, `Qwen`, `DeepSeek`, `Other`, `Router`, …) | counter routing |
 | `is_open_weight`, `hugging_face_id` (all 181 open-weight models have one) | where to get an exact tokenizer |
 
@@ -152,6 +152,11 @@ tool area (about 1100px on desktop, stacked on a phone).
     a threshold (within 10% below it), the card warns that the price may jump. Example: Claude Haiku 5.5 is
     $0.10/M input up to 100k prompt tokens and $0.50/M beyond, so getting this wrong understates the cost 5×.
     The compare table and the × runs total use the same rule.
+  - **Time-of-day prices.** Some models (MiniMax and Tencent Hy on 2026-12-04) charge different prices by UTC
+    time of day. The card uses the window that contains the current time, says "price changes by time of day",
+    and shows the other window's price and when it starts. Long-prompt tiers and time windows can't be combined
+    on one model in today's data; if both appear, the time window picks the base prices and the long-prompt tier
+    applies on top.
 - Prices are shown to sensible precision (`$0.0042`, not `$0.004213999`).
 
 ### 4.3 Token view
