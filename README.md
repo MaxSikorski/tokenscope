@@ -7,15 +7,14 @@ tokens, how much of the context window it fills, and the estimated cost. It cove
 Anthropic, OpenAI, Google and xAI, plus the open-weight families on OpenRouter: DeepSeek, Qwen, Kimi, GLM,
 MiniMax, Tencent Hy, Amazon Ergo, Mistral, Gemma and more.
 
-> **Status:** in development. The design and the groundwork are done ([docs/SPEC.md](docs/SPEC.md)). Version 1
-> of the page is being built now.
+**Try it: [maxsikorski.github.io/tokenscope](https://maxsikorski.github.io/tokenscope/)**
 
 ## Why I made this
 
 I use a handful of frontier models and a growing list of open-weight ones, and I wanted one simple page that
 answers "how big is this, and what will it cost?" for all of them. The tools I found each covered part of
-it: one provider, or a model list that was already out of date, or my text going to a server. So I'm building my own: plain HTML, CSS and
-JavaScript, running entirely on your own machine.
+it: one provider, or a model list that was already out of date, or my text going to a server. So I built my
+own: plain HTML, CSS and JavaScript, running entirely in your browser.
 
 ## What it does
 
@@ -51,6 +50,13 @@ JavaScript, running entirely on your own machine.
 Before building the page, I checked that the browser tokenizer gives exactly the same counts as the official
 tokenizers for all ten families I picked. The results are in [docs/SPEC.md §10](docs/SPEC.md#10-risk-checks-done-2026-12-04).
 
+The estimates come from real measurements. I sent the same sample texts to each closed model through OpenRouter
+and compared the token counts it reported with OpenAI's `o200k`. On 2026-12-04, Claude's newer tokenizer (Claude
+4.7 and later) used about 1.51× as many tokens as `o200k`, against 1.21× for Claude 4.6. That's in line with
+Anthropic's own "about 30% more tokens". Gemini 4 came in at about 1.08×, Grok and GPT-6 at 1.00×. Each estimate
+uses the ratio for the kind of text you pasted (prose, code, JSON, other languages or emoji) and then adds the 10%
+margin. The numbers live in [`data/calibration.js`](data/calibration.js).
+
 ## Staying current
 
 New models show up all the time, so nothing here is a hand-typed list:
@@ -62,11 +68,11 @@ New models show up all the time, so nothing here is a hand-typed list:
 
 ## Running it
 
-Once v1 is out:
-
-- **Online:** open the GitHub Pages site.
-- **Offline:** download `tokenscope-offline.zip` from the latest release, unzip it, and double-click
-  `index.html`. Works in Chrome, Brave, Edge and other Chromium browsers with no server and no install.
+- **Online:** [maxsikorski.github.io/tokenscope](https://maxsikorski.github.io/tokenscope/). The first count
+  downloads the tokenizer it needs (a few MB), and your browser caches it after that.
+- **Offline:** download `tokenscope-offline.zip` from the [latest offline copy](https://github.com/MaxSikorski/tokenscope/releases/tag/latest)
+  (rebuilt weekly with the newest model list), unzip it, and double-click `index.html`. Works in Chrome, Brave,
+  Edge and other Chromium browsers with no server and no install.
 - **From source:** `git clone https://github.com/MaxSikorski/tokenscope.git`, then open `index.html`.
 
 ## Built with
