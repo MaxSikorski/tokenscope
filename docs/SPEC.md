@@ -250,10 +250,9 @@ about $0.20–$0.50.
 ## 8. Publishing
 
 - **Repo:** `tokenscope`, public, MIT license.
-- **GitHub Pages:** served from the default branch root.
-- **Weekly Action** (Mondays): runs `update_catalog.py`, commits `data/catalog.js` if it changed, then builds and
-  attaches **`tokenscope-offline.zip`** (the whole site, including stored tokenizers) to a rolling "latest"
-  release. It needs no secrets. Calibration is never run in CI.
+- **GitHub Pages:** served from the release branch.
+- **Weekly Action:** Every Monday and on manual dispatch, refreshes the catalog and commits changes as the GitHub Actions bot. It fast-forwards `release` only when its head matches `main` before the refresh; otherwise it leaves `release` alone. The ZIP is a snapshot of the release branch (or main before the release branch exists); it publishes the ZIP and checksum on a rolling `latest` release. It uses the built-in token; calibration never runs in CI.
+- GitHub Pages uses the 'GitHub Actions' source. `pages.yml` deploys the `release` branch on every push to it, after each successful weekly refresh, and on demand. Max sets Settings → Pages → Source: GitHub Actions once.
 - **Getting a local copy:** the page links to the zip; the README also gives `git clone` instructions.
 
 ## 9. Layout

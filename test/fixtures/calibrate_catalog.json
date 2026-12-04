@@ -1,0 +1,8 @@
+{"fetchedAt":"2026-12-04T00:00:00Z","models":[
+ {"id":"anthropic/claude-old-1","family":"claude","created":1796000000,"openWeight":false,"tokenizer":"Claude","price":{"in":0.000001,"out":0.000002,"overrides":[]}},
+ {"id":"anthropic/claude-old-2","family":"claude","created":1795000000,"openWeight":false,"tokenizer":"Claude","price":{"in":0.000001,"out":0.000002,"overrides":[]}},
+ {"id":"anthropic/claude-old-3","family":"claude","created":1794000000,"openWeight":false,"tokenizer":"Claude","price":{"in":0.000001,"out":0.000002,"overrides":[]}},
+ {"id":"anthropic/claude-new-1","family":"claude","created":1796100000,"openWeight":false,"tokenizer":"Claude","price":{"in":0.000001,"out":0.000002,"overrides":[]}},
+ {"id":"anthropic/claude-new-2","family":"claude","created":1795900000,"openWeight":false,"tokenizer":"Claude","price":{"in":0.000001,"out":0.000002,"overrides":[]}},
+ {"id":"anthropic/claude-open","family":"claude","created":1796200000,"openWeight":true,"tokenizer":"Claude","price":{"in":0.000001,"out":0.000002,"overrides":[]}}
+]}
