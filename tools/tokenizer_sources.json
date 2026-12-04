@@ -180,7 +180,9 @@
         "dist/gsap.min.js"
       ],
       "sha256": "b570ed74abe1fbd4bb0cf43b57bf21118de1c87323659014a84339b5b6c33665",
-      "license": "GSAP Standard License"
+      "license": "GSAP Standard License",
+      "license_url": "https://gsap.com/standard-license",
+      "license_notice": "GSAP 3.13.0 by GreenSock. @license Copyright 2025, GreenSock. All rights reserved. Subject to the terms at https://gsap.com/standard-license. (The npm package ships no separate license file; this notice is copied from the header of gsap.min.js.)"
     }
   ]
 }

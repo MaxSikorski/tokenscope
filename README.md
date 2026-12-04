@@ -49,7 +49,7 @@ JavaScript, running entirely on your own machine.
 | Anthropic, Google, xAI and other closed models | A reference count × a measured ratio for that model, +10% | Estimate |
 
 Before building the page, I checked that the browser tokenizer gives exactly the same counts as the official
-tokenizers for all ten stored families. The results are in [docs/SPEC.md §10](docs/SPEC.md#10-risk-checks-done-2026-12-04).
+tokenizers for all ten families I picked. The results are in [docs/SPEC.md §10](docs/SPEC.md#10-risk-checks-done-2026-12-04).
 
 ## Staying current
 
@@ -73,6 +73,7 @@ Once v1 is out:
 
 - [@huggingface/tokenizers](https://github.com/huggingface/tokenizers.js) (Apache-2.0) for counting in the browser
 - [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) for reading PDFs
+- [GSAP](https://gsap.com) ([GSAP Standard License](https://gsap.com/standard-license)) for animation
 - [OpenRouter](https://openrouter.ai)'s public model catalog for models and prices
 - Tokenizer files published by each model's team on [Hugging Face](https://huggingface.co)
 

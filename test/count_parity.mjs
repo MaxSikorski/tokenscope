@@ -25,7 +25,8 @@ try {
   let local = [];
   const localCountsPath = path.join(root, 'test/expected_counts.local.json');
   let localExpected = {};
-  if (fs.existsSync(localPath) && fs.existsSync(localCountsPath)) {
+  if (fs.existsSync(localPath) !== fs.existsSync(localCountsPath)) throw new Error('Local catalog and expected counts must either both exist or both be absent');
+  if (fs.existsSync(localPath)) {
     vm.runInContext(read('data/tokenizers.local.js'), context);
     local = context.TS.tokenizersLocal;
     const localIds = local.map(item => item.id);

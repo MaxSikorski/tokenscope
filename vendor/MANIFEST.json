@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-04T20:08:38.390249Z",
+  "generated": "2026-12-04T20:16:23.753022Z",
   "files": [
     {
       "path": "data/tokenizers.js",
@@ -186,8 +186,8 @@
     },
     {
       "path": "vendor/LICENSES/gsap.LICENSE",
-      "bytes": 46,
-      "sha256": "8afa7634c8960056152ca0b459a5925a1cb7c1d2f8d7917ecf0253c611a811fd",
+      "bytes": 280,
+      "sha256": "bf7baed51aaa2ea5c4db14bbd194b1e52b6aebbaef439b82ee5d9f8a2ed7c6c3",
       "inputs": [
         {
           "url": "https://registry.npmjs.org/gsap/-/gsap-3.13.0.tgz",

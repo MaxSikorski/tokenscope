@@ -111,7 +111,7 @@ Every stored file's license is recorded in `vendor/MANIFEST.json` and `data/toke
 
 Stored files are lazy-loaded, one `.js` wrapper each, hashes in `vendor/MANIFEST.json`. Each is minified and
 stored as a JSON string (`JSON.parse` of a string is faster than a JS object literal). Measured 2026-12-04: 108
-MB for all ten (191 MB raw), so about 52 MB for the five stored ones. GitHub Pages serves them gzipped, so a
+MB for all ten, of which the five stored ones are about 52 MB. GitHub Pages serves them gzipped, so a
 visitor downloads 2–5 MB for the one they pick.
 
 Not available without a Hugging Face login on 2026-12-04 (these fall back to an estimate until public):
@@ -236,7 +236,7 @@ counts are never padded.
 | Script | Network | What it does |
 | --- | --- | --- |
 | `tools/update_catalog.py` | OpenRouter, free | Fetches the catalog, keeps only the fields in §3.1 (including every `pricing.overrides` tier), groups variants and aliases, writes `data/catalog.js` with the date. `--self-test` fails if any source model with overrides loses them. |
-| `tools/fetch_tokenizers.py` | Hugging Face, free | Downloads the stored tokenizer set, records SHA-256 and size in `vendor/MANIFEST.json`, writes the `.js` wrappers. `--verify` re-checks hashes offline. |
+| `tools/fetch_tokenizers.py` | Hugging Face, free | Downloads the stored tokenizer set, records SHA-256 and size in `vendor/MANIFEST.json`, writes the `.js` wrappers; refuses any input whose pinned SHA-256 doesn't match. `verify` re-checks every file and pin offline; `fetch --include-local` also stores the local-only tokenizers in git-ignored `tokenizers/local/`. |
 | `tools/calibrate.py` | OpenRouter, **paid** | Reads the key from the macOS Keychain (service `tokenscope-openrouter`) inside its own process, or from `OPENROUTER_API_KEY`; never prints, logs or writes it. `--dry-run` prints the model list and estimated cost without sending anything. `--max-usd` (default 0.75) aborts before starting if the estimate is higher. Picks models per §6 using `data/generations.js` (at least one per generation). Writes `data/calibration.js`: per model its generation, the reference used, a ratio per content category, an overall ratio, the wrapper overhead and the run date; per generation the median ratio per category and a `spread` flag when its models differ by more than 10%. Max runs it by hand, about monthly, then commits the result. |
 
 Max's OpenRouter key has a hard spend cap on OpenRouter's side (about $3). Expected cost per calibration run is
@@ -290,7 +290,7 @@ AGENTS.md, README.md, LICENSE
    page says input and output counts use the model's native tokenizer. `tools/calibrate.py` starts with a self-
    check: it sends one sample to an open-weight model whose exact count we know (DeepSeek V4.1) and refuses to
    continue if the overhead-subtracted count is off by more than 1 token.
-5. **Size budget — passed.** 106 MB for all ten stored tokenizers (§3.2).
+5. **Size budget — passed.** 108 MB for all ten tokenizers; after the license decision only five are stored, about 52 MB (§3.2).
 
 ## 11. Not in version 1
 

@@ -10,9 +10,9 @@ import datetime
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
-import shutil
 import sys
 import tarfile
 import tempfile
@@ -95,6 +95,88 @@ def validate_licenses(spec):
             raise ValueError(f"{item['id']}: repo storage requires an Apache-2.0 or MIT license (got {item['license']})")
 
 
+
+def notice_license(lib):
+    notice, url = lib.get('license_notice'), lib.get('license_url')
+    if not isinstance(notice, str) or not notice.strip() or not isinstance(url, str) or not url.strip():
+        raise ValueError(f"{lib['name']}: missing license file or license notice and URL")
+    return (notice + '\n' + url + '\n').encode('utf-8')
+
+
+def validate_entry_pins(entry, spec, local=False):
+    tokenizers = [i for i in spec['tokenizers'] if (i['store'] == 'local') == local]
+    sources = {}
+    for item in tokenizers:
+        base = f"https://huggingface.co/{item['repo']}/resolve/{item['revision']}/"
+        for key, filename in [('file', item['file']), ('config', item['config']), ('tokenization_kimi.py', 'tokenization_kimi.py' if item['kind'] == 'kimi-tiktoken' else None)]:
+            if filename:
+                sources[base + filename] = item['sha256'][key]
+    path = entry['path']
+    owners = {f"tokenizers/{'local/' if local else ''}{i['id']}.js": (i['revision'], i['license']) for i in tokenizers}
+    for lib in spec['libraries']:
+        name = lib['name']
+        url = f"https://registry.npmjs.org/{name}/-/{name.split('/')[-1]}-{lib['version']}.tgz"
+        sources[url] = lib['sha256']
+        owners[license_path(lib)] = (lib['version'], lib['license'])
+        asset = {'@huggingface/tokenizers': 'vendor/hf-tokenizers.src.js', 'pdfjs-dist': 'vendor/pdfjs.src.js', 'gsap': 'vendor/gsap.min.js'}.get(name)
+        if asset:
+            owners[asset] = (lib['version'], lib['license'])
+    if path in ('data/tokenizers.js', 'data/tokenizers.local.js', 'test/expected_counts.json', 'test/expected_counts.local.json'):
+        expected = ('1', 'Project')
+    else:
+        expected = owners[path]
+    if (entry['version_or_revision'], entry['license']) != expected:
+        raise ValueError(path + ': version or license mismatch with sources')
+    for inp in entry['inputs']:
+        if inp['url'] not in sources or inp['sha256'] != sources[inp['url']]:
+            raise ValueError(path + ': input SHA-256 mismatch with sources: ' + inp['url'])
+
+
+def publish(outputs):
+    manifests = {'vendor/MANIFEST.json', 'vendor/MANIFEST.local.json'}
+    staged = []
+    try:
+        for path in sorted(outputs, key=lambda p: (p in manifests, p)):
+            dest = ROOT / path
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dest.with_name(dest.name + f'.tmp-{os.getpid()}')
+            staged.append(tmp)
+            tmp.write_bytes(outputs[path])
+            if tmp.read_bytes() != outputs[path]:
+                raise ValueError(f'staging mismatch: {path}')
+        for path, tmp in zip(sorted(outputs, key=lambda p: (p in manifests, p)), staged):
+            os.replace(tmp, ROOT / path)
+    finally:
+        for tmp in staged:
+            tmp.unlink(missing_ok=True)
+
+
+def fetch_licenses_only():
+    spec = json.loads(SOURCES.read_bytes())
+    validate_licenses(spec)
+    manifest_path = ROOT / 'vendor/MANIFEST.json'
+    manifest = json.loads(manifest_path.read_bytes())
+    validate_manifest(manifest)
+    if {e['path'] for e in manifest['files']} != inventory(spec):
+        raise ValueError('manifest inventory mismatch')
+    entries = {e['path']: e for e in manifest['files']}
+    outputs = {}
+    for lib in spec['libraries']:
+        if 'license_notice' not in lib and 'license_url' not in lib:
+            continue
+        path = license_path(lib)
+        entry = entries[path]
+        validate_entry_pins(entry, spec)
+        data = notice_license(lib)
+        entry['bytes'], entry['sha256'] = len(data), sha(data)
+        outputs[path] = data
+    if not outputs:
+        raise ValueError('no license notices in sources')
+    validate_manifest(manifest)
+    outputs['vendor/MANIFEST.json'] = (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode()
+    publish(outputs)
+    print(f"Regenerated {len(outputs) - 1} license file(s)")
+
 def self_test():
     def check(condition, message):
         if not condition:
@@ -115,13 +197,21 @@ def self_test():
         rejects(lambda: pattern_from_source(bad))
     check(git_blob(b'hello') == 'b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0', 'git blob')
     rejects(lambda: validate_licenses({'tokenizers':[{'id':'fixture', 'store':'repo', 'license':'other'}]}))
-    with tempfile.TemporaryDirectory() as temp:
-        check(not Path(temp).resolve().is_relative_to(ROOT.resolve()), 'staging directory is inside ROOT')
+    with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+        check(Path(temp).resolve().is_relative_to(ROOT.resolve()), 'temporary directory is outside ROOT')
     e = {'path':'a', 'bytes':5, 'sha256':'a'*64, 'inputs':[{'url':'https://example.test/a', 'sha256':'b'*64}], 'version_or_revision':'1', 'license':'Apache-2.0'}
     validate_manifest({'generated':'x', 'files':[e]})
     for key, value in [('path','../bad'), ('sha256','bad'), ('inputs',[{'url':'x','sha256':'bad'}])]:
         bad = dict(e); bad[key] = value
         rejects(lambda: validate_manifest({'generated':'x', 'files':[bad]}))
+    lib = {'name':'fixture', 'license_notice':'notice', 'license_url':'https://example.test/license'}
+    check(b'notice' in notice_license(lib), 'license notice')
+    rejects(lambda: notice_license({'name':'fixture'}))
+    fixture_spec = {'tokenizers': [], 'libraries': [{'name':'gsap', 'version':'1', 'license':'MIT', 'sha256':'b'*64}]}
+    fixture_entry = {'path':'vendor/gsap.min.js', 'version_or_revision':'2', 'license':'MIT', 'inputs':[]}
+    rejects(lambda: validate_entry_pins(fixture_entry, fixture_spec))
+    for url in ['http://example.test/a', 'file:///tmp/a', 'https:///missing-host']:
+        rejects(lambda: download(url))
     import subprocess
     fixture = wrap_cjs('"use strict";module.exports=(function(){return this===undefined})()')
     result = subprocess.run(['node', '-e', 'global.self=global;' + fixture + ';if(self.HFTok!==true)process.exit(1)'], capture_output=True, text=True)
@@ -132,6 +222,9 @@ def self_test():
 
 
 def download(url):
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != 'https' or not parsed.hostname:
+        raise ValueError(f'invalid download URL: {url}')
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'tokenscope-fetch/1'}), timeout=120) as response:
             return response.read()
@@ -186,6 +279,7 @@ def verify(include_local=False, quiet=False):
         if actual != required:
             raise ValueError(f'manifest inventory mismatch: missing {sorted(required-actual)}, unexpected {sorted(actual-required)}')
         for e in manifest['files']:
+            validate_entry_pins(e, spec, local)
             data = (ROOT / e['path']).read_bytes()
             if len(data) != e['bytes'] or sha(data) != e['sha256']:
                 raise ValueError(e['path'] + ': size or SHA-256 mismatch')
@@ -304,7 +398,7 @@ def fetch(only, include_local):
                         raise ValueError(f'missing npm file: {path}')
                     return archive.extractfile(members[path]).read()
                 inp = lambda path: {'url':url, 'sha256':sha(tar), 'member':path}
-                add(license_path(lib), member(lic) if lic else f'No license file found in {name}@{version} tarball.\n', [inp(lic)] if lic else [{'url':url, 'sha256':sha(tar)}], version, lib['license'])
+                add(license_path(lib), member(lic) if lic else notice_license(lib), [inp(lic)] if lic else [{'url':url, 'sha256':sha(tar)}], version, lib['license'])
                 for filename in lib['files']:
                     path = 'package/' + filename
                     library_inputs[(name, filename)] = (member(path), inp(path), lib)
@@ -334,14 +428,7 @@ def fetch(only, include_local):
             validate_manifest(manifest)
             outputs['vendor/MANIFEST.local.json' if local else 'vendor/MANIFEST.json'] = (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode()
         outputs['tools/tokenizer_sources.json'] = (json.dumps(spec, ensure_ascii=False, indent=2) + '\n').encode()
-        # Write and check every staged file before replacing any destination.
-        for path, data in outputs.items():
-            dest = tmp / 'stage' / path; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(data)
-            if dest.read_bytes() != data:
-                raise ValueError(f'staging mismatch: {path}')
-        for path in outputs:
-            dest = ROOT / path; dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(tmp / 'stage' / path), str(dest))
+        publish(outputs)
         # Remove legacy public copies of tokenizers now restricted to local storage.
         for item in spec['tokenizers']:
             if item['store'] == 'local':
@@ -358,13 +445,19 @@ def main():
     fetch_parser = commands.add_parser('fetch')
     fetch_parser.add_argument('--only', nargs='+', action='extend', default=[])
     fetch_parser.add_argument('--include-local', action='store_true')
+    fetch_parser.add_argument('--licenses-only', action='store_true')
     verify_parser = commands.add_parser('verify')
     verify_parser.add_argument('--include-local', action='store_true')
     args = parser.parse_args()
     if args.self_test and not args.command:
         self_test()
     elif args.command == 'fetch' and not args.self_test:
-        fetch(args.only, args.include_local)
+        if args.licenses_only:
+            if args.only or args.include_local:
+                parser.error('--licenses-only cannot be combined with --only or --include-local')
+            fetch_licenses_only()
+        else:
+            fetch(args.only, args.include_local)
     elif args.command == 'verify' and not args.self_test:
         verify(args.include_local)
     else:
