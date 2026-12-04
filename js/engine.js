@@ -45,8 +45,10 @@
     if (!loading.has(id)) {
       const promise = (async () => {
         const entry = [...(TS.tokenizers || []), ...(TS.tokenizersLocal || [])].find(item => item.id === id);
-        if (!entry) throw new Error('Unknown tokenizer: ' + id);
-        await TS.load(entry.file);
+        // SPEC §3.2: a tokenizer downloaded into the browser cache is already in TS.tokData.
+        const preloaded = !entry && TS.tokData?.[id];
+        if (!entry && !preloaded) throw new Error('Unknown tokenizer: ' + id);
+        if (entry) await TS.load(entry.file);
         const data = TS.tokData[id];
         await new Promise((resolve, reject) => {
           pending.set('load:' + id, { resolve, reject });

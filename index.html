@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="theme-color" content="#000000">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tokenscope — token counter and cost estimator</title>
+<meta name="description" content="Paste text or drop files, pick a model, and see how many tokens it is, how it splits, how much of the context it fills and what it costs. Nothing leaves your browser.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◔</text></svg>">
+<script>(function(){var d;try{var s=localStorage.getItem("theme");d=s?s==="dark":matchMedia("(prefers-color-scheme: dark)").matches}catch(e){d=true}document.documentElement.setAttribute("data-theme",d?"dark":"light")})();</script>
+<style>
+html { scroll-behavior: smooth; }
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+}
+</style>
+<link rel="stylesheet" href="css/tokenscope.css">
+</head>
+<body>
+<nav class="header-nav">
+    <a href="#" class="logo" id="logo-refresh" title="Reload">Tokenscope</a>
+    <div class="nav-right">
+        <span class="status-badge" id="catalog-badge">Offline</span>
+        <button id="theme-toggle" class="theme-toggle" aria-label="Toggle Theme">
+            <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path class="sun-path"
+                    d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z">
+                </path>
+            </svg>
+        </button>
+    </div>
+</nav>
+
+<main>
+    <header class="content-section intro">
+        <div class="section-label hero-label">Token counter · cost estimator</div>
+        <h1 class="hero-title">Tokenscope</h1>
+        <p class="hero-subtitle">Paste text or drop files, pick a model, and see how many tokens it is,
+            how it splits, how much of the context window it fills and what it costs to send.</p>
+    </header>
+
+    <section class="tool" id="tool" aria-label="Counter">
+        <div class="tool-grid">
+            <div class="card panel input-card" id="input-card">
+                <div class="panel-head">
+                    <div class="section-label">Input</div>
+                    <div class="input-stats" aria-live="polite">
+                        <span><b id="stat-chars">0</b> characters</span>
+                        <span><b id="stat-words">0</b> words</span>
+                        <span><b id="stat-lines">0</b> lines</span>
+                    </div>
+                </div>
+                <label class="visually-hidden" for="input-text">Text to count</label>
+                <textarea id="input-text" spellcheck="false"
+                    placeholder="Paste or type text here, or drop files and folders anywhere in this area."></textarea>
+                <div class="input-actions">
+                    <button class="btn secondary-btn small" id="choose-files" type="button">Choose files</button>
+                    <button class="btn secondary-btn small" id="choose-folder" type="button">Choose folder</button>
+                    <button class="btn secondary-btn small" id="clear-input" type="button">Clear</button>
+                    <input type="file" id="file-input" multiple hidden>
+                    <input type="file" id="folder-input" webkitdirectory multiple hidden>
+                </div>
+                <p class="privacy-note" id="privacy-note">Your text never leaves this browser. Counting runs
+                    on this device; nothing is uploaded, logged or tracked.</p>
+                <div class="notice" id="big-confirm" hidden>
+                    <p id="big-confirm-text"></p>
+                    <div class="notice-actions">
+                        <button class="btn primary-btn small" id="big-count" type="button">Count anyway</button>
+                        <button class="btn secondary-btn small" id="big-cancel" type="button">Cancel</button>
+                    </div>
+                </div>
+                <p class="input-status" id="input-status" aria-live="polite"></p>
+                <div class="table-wrap" id="file-panel" hidden>
+                    <table class="data-table file-table" id="file-table">
+                        <thead>
+                            <tr><th>File</th><th>Size</th><th>Tokens</th><th>Counted as</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                        <tfoot></tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <div class="side">
+                <div class="card panel model-card" id="model-card">
+                    <div class="section-label">Model</div>
+                    <div class="picker" id="picker">
+                        <label class="visually-hidden" for="model-search">Model</label>
+                        <input type="text" id="model-search" role="combobox" autocomplete="off"
+                            spellcheck="false" aria-expanded="false" aria-controls="model-list"
+                            aria-autocomplete="list"
+                            placeholder="Search models or paste an OpenRouter id">
+                        <div class="model-list" id="model-list" role="listbox" hidden></div>
+                    </div>
+                    <div class="notice" id="model-unknown" hidden>
+                        <p id="model-unknown-text"></p>
+                        <button class="btn secondary-btn small refresh-models" type="button">
+                            Refresh models from openrouter.ai</button>
+                    </div>
+                    <div class="refresh-row">
+                        <button class="btn secondary-btn small refresh-models" id="refresh-models"
+                            type="button">Refresh models from openrouter.ai</button>
+                        <span class="hint" id="refresh-status">Downloads the public model list (about 1 MB)
+                            from openrouter.ai. Your text is not sent.</span>
+                    </div>
+                </div>
+
+                <div class="card panel results-card" id="results-card" aria-live="polite">
+                    <div class="result-head">
+                        <div>
+                            <div class="result-model" id="result-model"></div>
+                            <div class="result-id" id="result-id"></div>
+                        </div>
+                        <span class="badge" id="result-badge">Exact</span>
+                    </div>
+                    <div class="result-count" id="result-count"><span class="big">0</span> tokens</div>
+                    <div class="result-detail" id="result-detail"></div>
+                    <div class="exact-offer" id="exact-offer" hidden></div>
+
+                    <div class="gauge" id="gauge">
+                        <div class="gauge-track"><div class="gauge-fill" id="gauge-fill"></div></div>
+                        <div class="gauge-label" id="gauge-label"></div>
+                    </div>
+
+                    <div class="cost">
+                        <div class="cost-total"><span id="cost-total">$0</span>
+                            <span class="cost-caption" id="cost-caption">to send</span></div>
+                        <div class="cost-breakdown" id="cost-breakdown"></div>
+                        <div class="cost-rates" id="cost-rates"></div>
+                        <p class="price-note" id="tier-note" hidden></p>
+                        <p class="price-note" id="threshold-note" hidden></p>
+                        <p class="price-note" id="window-note" hidden></p>
+                    </div>
+
+                    <div class="controls">
+                        <div class="control">
+                            <label for="output-tokens">Expected output</label>
+                            <div class="control-row">
+                                <input type="number" id="output-tokens" min="0" step="1" value="0"
+                                    inputmode="numeric">
+                                <button class="chip-btn quick" type="button" data-value="1000">1k</button>
+                                <button class="chip-btn quick" type="button" data-value="4000">4k</button>
+                                <button class="chip-btn quick" type="button" data-value="16000">16k</button>
+                            </div>
+                        </div>
+                        <div class="control">
+                            <label for="cached-share">Cached share of input</label>
+                            <div class="control-row">
+                                <input type="range" id="cached-share" min="0" max="100" step="5" value="0">
+                                <output id="cached-share-value" for="cached-share">0%</output>
+                            </div>
+                        </div>
+                        <div class="control" id="batch-row" hidden>
+                            <label class="switch">
+                                <input type="checkbox" id="batch-toggle">
+                                <span>Batch price</span>
+                            </label>
+                        </div>
+                        <div class="control">
+                            <label for="runs">× runs</label>
+                            <div class="control-row">
+                                <input type="number" id="runs" min="1" step="1" value="1" inputmode="numeric">
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn secondary-btn small" id="pin-focus" type="button">Pin to compare</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card panel token-card" id="token-card">
+            <div class="panel-head">
+                <div class="section-label">How it splits</div>
+                <label class="switch">
+                    <input type="checkbox" id="token-toggle" checked>
+                    <span>Show tokens</span>
+                </label>
+            </div>
+            <p class="token-note" id="token-note"></p>
+            <div class="token-view" id="token-view"></div>
+            <div class="token-more" id="token-more" hidden>
+                <span id="token-more-text"></span>
+                <button class="btn secondary-btn small" id="token-show-all" type="button">Show all</button>
+            </div>
+            <div class="token-tip" id="token-tip" role="tooltip" hidden></div>
+        </div>
+
+        <div class="card panel compare-card" id="compare-card">
+            <div class="section-label">Compare</div>
+            <div class="table-wrap">
+                <table class="data-table compare-table" id="compare-table">
+                    <thead>
+                        <tr>
+                            <th data-key="name" aria-sort="none"><button class="sort" type="button">Model</button></th>
+                            <th data-key="tokens" aria-sort="none"><button class="sort" type="button">Tokens</button></th>
+                            <th data-key="context" aria-sort="none"><button class="sort" type="button">Context</button></th>
+                            <th data-key="cost" aria-sort="none"><button class="sort" type="button">Cost</button></th>
+                            <th><span class="visually-hidden">Pin</span></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <p class="hint">Same output, cache, batch and runs settings as above. Your pins come first.</p>
+        </div>
+
+        <div class="drop-overlay" id="drop-overlay" hidden>
+            <div class="drop-message">Drop files or folders to count them</div>
+        </div>
+    </section>
+
+    <section class="content-section explainer-section">
+        <details class="card panel explainer" id="explainer">
+            <summary>How the counts work</summary>
+            <div class="explainer-body">
+                <p><b>Exact or estimate.</b> For models whose tokenizer is public, the page runs that
+                    tokenizer in your browser and the count is exact. Closed models (Claude, Gemini, Grok,
+                    Nova and others) don't publish theirs, so the page counts with a reference tokenizer
+                    (OpenAI's o200k) and scales the result by a measured ratio. Those numbers are marked
+                    Estimate.</p>
+                <p><b>Calibration.</b> A fixed set of sample texts (prose, code, JSON, non-English and
+                    emoji) is sent to each closed model through OpenRouter, and the tokens it bills are
+                    compared with the reference count. That gives one ratio per content type. The page
+                    guesses which type your text is and uses that ratio; mixed text uses the highest.
+                    <span id="explainer-calibration">Calibration: not calibrated yet.</span></p>
+                <p><b>Why +10%.</b> Every estimate is multiplied by 1.10 and rounded up to two significant
+                    figures, so it errs high. A budget built on it shouldn't come up short. Exact counts are
+                    never padded.</p>
+                <p><b>Prices.</b> Prices come from the OpenRouter model list, including long-prompt tiers
+                    and time-of-day prices. Providers bill the whole prompt, which includes a small chat
+                    wrapper, so the tier check adds that overhead.</p>
+                <p><b>Privacy.</b> Your text never leaves this browser. The page only goes online when
+                    you press <i>Refresh models</i> (openrouter.ai) or <i>Get exact count</i>
+                    (huggingface.co), and each button says where it goes.</p>
+            </div>
+        </details>
+    </section>
+
+    <footer class="footer">
+        <a href="https://github.com/MaxSikorski/tokenscope">Source on GitHub</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://github.com/MaxSikorski/tokenscope/releases/latest">Offline copy (zip)</a>
+        <span aria-hidden="true">·</span>
+        <a href="LICENSE">MIT license</a>
+    </footer>
+</main>
+
+<script src="vendor/gsap.min.js"></script>
+<script>
+// SPEC §2.7, guide §5.3: honour reduced motion by finishing every GSAP tween at once.
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) gsap.globalTimeline.timeScale(1000);
+</script>
+<script>
+(function () {
+    var l = document.getElementById("logo-refresh");
+    if (l) l.addEventListener("click", function (e) {
+        e.preventDefault();
+        try { sessionStorage.setItem("logo-refresh-top", "1") } catch (x) {}
+        if (window.scrollY < 2) { location.reload(); return }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        var waited = 0, iv = setInterval(function () {
+            waited += 50;
+            if (window.scrollY < 2 || waited > 1500) { clearInterval(iv); location.reload() }
+        }, 50);
+    });
+    try {
+        if (sessionStorage.getItem("logo-refresh-top")) {
+            sessionStorage.removeItem("logo-refresh-top");
+            if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+            window.scrollTo(0, 0);
+            setTimeout(function () { window.scrollTo(0, 0); history.scrollRestoration = "auto" }, 0);
+        }
+    } catch (x) {}
+})();
+</script>
+<script>
+const themeBtn = document.getElementById("theme-toggle");
+const themeIcon = document.getElementById("theme-icon");
+
+const sunPath = "M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z";
+const moonPath = "M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z";
+
+const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+const savedTheme = localStorage.getItem("theme");
+let isDark = savedTheme ? savedTheme === "dark" : prefersDark.matches;
+
+const applyTheme = (dark, animate = true) => {
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    localStorage.setItem("theme", dark ? "dark" : "light");
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.content = dark ? "#000000" : "#f5f5f7";
+
+    const pathNode = themeIcon.querySelector("path");
+    pathNode.setAttribute("d", dark ? sunPath : moonPath);
+
+    if (animate) {
+        gsap.fromTo(themeIcon,
+            { rotation: 0, scale: 0.8 },
+            { rotation: 360, scale: 1, duration: 0.6, ease: "power2.out" }
+        );
+    }
+};
+
+applyTheme(isDark, false);
+
+themeBtn.addEventListener("click", () => { isDark = !isDark; applyTheme(isDark); });
+prefersDark.addEventListener("change", (e) => { isDark = e.matches; applyTheme(isDark, true); });
+</script>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/classify.js"></script>
+<script src="js/router.js"></script>
+<script src="js/estimate.js"></script>
+<script src="js/pricing.js"></script>
+<script src="js/worker.js"></script>
+<script src="js/engine.js"></script>
+<script src="vendor/hf-tokenizers.src.js"></script>
+<script src="js/idb.js"></script>
+<script src="js/catalog-transform.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/tokenizer-cache.js"></script>
+<script src="js/counting.js"></script>
+<script src="js/ui/format.js"></script>
+<script src="js/ui/motion.js"></script>
+<script src="js/ui/input.js"></script>
+<script src="js/ui/picker.js"></script>
+<script src="js/ui/results.js"></script>
+<script src="js/ui/token-view.js"></script>
+<script src="js/ui/compare.js"></script>
+<script src="js/ui/explainer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
