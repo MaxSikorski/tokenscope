@@ -1,0 +1,26 @@
+// Runs test.html from file:// in headless Brave/Chrome over the DevTools protocol and prints the results.
+// Spike for docs/SPEC.md §10 risk 2. Usage: node run.mjs [page.html]
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+const page = resolve(process.argv[2] || new URL("test.html", import.meta.url).pathname);
+const bins = [process.env.BROWSER_BIN, "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].filter(Boolean);
+const bin = bins.find(existsSync);
+const profile = mkdtempSync(join(tmpdir(), "ts-spike-"));
+const port = 9300 + Math.floor(Math.random() * 500);
+const proc = spawn(bin, ["--headless=new", "--no-first-run", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let targets;
+for (let i = 0; i < 50 && !targets; i++) { await sleep(200); try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch {} }
+const ws = new WebSocket(targets.find(t => t.type === "page").webSocketDebuggerUrl);
+await new Promise(r => ws.addEventListener("open", r));
+let id = 0; const pending = new Map();
+ws.addEventListener("message", e => { const m = JSON.parse(e.data); if (pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); } });
+const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+const evalJs = async expr => (await send("Runtime.evaluate", { expression: expr, returnByValue: true })).result.value;
+await send("Page.navigate", { url: "file://" + page });
+let title = "";
+for (let i = 0; i < 300 && title !== "DONE"; i++) { await sleep(500); title = await evalJs("document.title"); }
+console.log(await evalJs("document.getElementById('out').textContent"));
+ws.close(); proc.kill(); await sleep(300); rmSync(profile, { recursive: true, force: true });

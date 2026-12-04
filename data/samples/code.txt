@@ -1,0 +1,44 @@
+// JavaScript: debounce a function so it runs at most once per wait period
+export function debounce(fn, wait = 200) {
+  let timer = null;
+  return function debounced(...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), wait);
+  };
+}
+
+# Python: count words per line in a file, skipping blank lines
+from pathlib import Path
+from collections import Counter
+
+def word_counts(path: str) -> Counter:
+    counts = Counter()
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            counts.update(word.lower().strip(".,;:!?") for word in line.split())
+    return counts
+
+if __name__ == "__main__":
+    for word, n in word_counts("notes.txt").most_common(10):
+        print(f"{word:>12} {n:5d}")
+
+/* CSS: a glass card */
+.card {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  padding: clamp(16px, 3vw, 28px);
+}
+
+-- SQL: monthly totals
+SELECT date_trunc('month', created_at) AS month, COUNT(*) AS orders, SUM(total_cents) / 100.0 AS revenue
+FROM orders
+WHERE status = 'paid' AND created_at >= NOW() - INTERVAL '12 months'
+GROUP BY 1
+ORDER BY 1 DESC;
+
+// Rust: parse a list of integers, ignoring bad entries
+fn parse_all(input: &str) -> Vec<i64> {
+    input.split(',').filter_map(|s| s.trim().parse::<i64>().ok()).collect()
+}
