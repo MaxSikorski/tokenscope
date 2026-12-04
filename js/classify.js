@@ -1,7 +1,13 @@
 (function (s) {
-  // SPEC §6: keep every structural signal outside fenced code blocks.
+  // Split fenced content from the surrounding text before scoring either part.
   function withoutFences(text) {
-    return text.replace(/```[^\n]*\n[\s\S]*?(?:```|$)/g, '');
+    const blocks = [];
+    const outside = text.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:^ {0,3}\1[ \t]*(?:\n|$)|(?![\s\S]))/gm,
+      (match, fence, content) => {
+        blocks.push(content);
+        return '';
+      });
+    return { outside, content: blocks.join('\n'), hasFences: blocks.length > 0 };
   }
 
   // SPEC §6: score content using deterministic character and line signals.
@@ -14,10 +20,13 @@
     const symbols = chars.filter(char => /[\p{Extended_Pictographic}\u2190-\u22ff\u2500-\u259f]/u.test(char));
     const punctuation = text.replace(/^\s*\[[A-Z]+\](?=\s)/gm, '');
     const punct = [...punctuation].filter(char => /[{}\[\]":,]/.test(char)).length / length;
-    const visible = withoutFences(text);
+    const visible = text;
     const lines = visible.split('\n').filter(line => line.trim());
-    const csv = lines.length >= 2 && lines.every(line => /^[^,\n]+(?:,[^,\n]+)+$/.test(line)) &&
-      new Set(lines.map(line => line.split(',').length)).size === 1;
+    const fields = lines.map(line => line.split(',').map(field => field.trim()));
+    const header = fields[0]?.every(field => /^[\p{L}_][\p{L}\p{N}_ -]*$/u.test(field));
+    const numeric = fields.some(row => row.some(field => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(field)));
+    const csv = lines.length >= 3 && fields[0].length >= 2 &&
+      fields.every(row => row.length === fields[0].length) && (numeric || header);
     const structured = lines.filter(line =>
       /^\s*(?:\{ |\{|\[(?![A-Z]+\]\s)|"[^"\n]+"\s*:|<\/?[a-z][^>]*>)/i.test(line)).length /
       Math.max(lines.length, 1);
@@ -31,10 +40,20 @@
   }
 
   // SPEC §6: include all categories within 0.15 of the winning score.
-  s.TS.classify = function (text) {
+  function classifyPart(text) {
     const scores = scoreText(text);
     const order = Object.keys(scores).sort((a, b) => scores[b] - scores[a]);
     const candidates = order.filter(key => scores[order[0]] - scores[key] <= 0.15 + 1e-12);
     return { category: order[0], scores, mixed: candidates.length > 1, candidates };
+  }
+
+  s.TS.classify = function (text) {
+    const parts = withoutFences(text);
+    if (!parts.hasFences) return classifyPart(text);
+    const outside = classifyPart(parts.outside);
+    const fenced = classifyPart(parts.content);
+    const dominant = [...parts.outside].length >= [...parts.content].length ? outside : fenced;
+    return { category: dominant.category, scores: dominant.scores, mixed: true,
+      candidates: [...new Set([outside.category, fenced.category])] };
   };
 })(self);
