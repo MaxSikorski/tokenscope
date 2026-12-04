@@ -1,0 +1,188 @@
+{
+  "tokenizers": [
+    {
+      "id": "o200k",
+      "label": "OpenAI o200k",
+      "repo": "openai/gpt-oss-safeguard-20b",
+      "file": "tokenizer.json",
+      "kind": "tokenizer.json",
+      "config": "tokenizer_config.json",
+      "revision": "8a11e17b25c973a24099d4016bf2e17dd7ec1574",
+      "license": "apache-2.0",
+      "store": "repo",
+      "sha256": {
+        "file": "0614fe83cadab421296e664e1f48f4261fa8fef6e03e63bb75c20f38e37d07d3",
+        "config": "9279e942392b742d633c7adbb89ebe002c98399db8926a7af5125c726f404070"
+      }
+    },
+    {
+      "id": "qwen4",
+      "label": "Qwen4",
+      "repo": "Qwen/Qwen4-35B-A3B",
+      "file": "tokenizer-compat/tokenizer.json",
+      "kind": "tokenizer.json",
+      "config": "tokenizer-compat/tokenizer_config.json",
+      "revision": "849378c8db0d4537b7c6731738147378729d8920",
+      "license": "apache-2.0",
+      "store": "repo",
+      "sha256": {
+        "file": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+        "config": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+      }
+    },
+    {
+      "id": "deepseek-v4",
+      "label": "DeepSeek V4.1",
+      "repo": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "file": "tokenizer.json",
+      "kind": "tokenizer.json",
+      "config": "tokenizer_config.json",
+      "revision": "314113f8a7dadb388215396ba5fbee2c610a04d6",
+      "license": "mit",
+      "store": "repo",
+      "sha256": {
+        "file": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b",
+        "config": "6ac8c8dc065ed118161d02dd532749ae3f52c243deac27872134fae2f50d8547"
+      }
+    },
+    {
+      "id": "kimi-k3",
+      "label": "Kimi K3.1",
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "file": "tiktoken.model",
+      "kind": "kimi-tiktoken",
+      "config": "tokenizer_config.json",
+      "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+      "license": "kimi-k3.1-pro",
+      "store": "local",
+      "sha256": {
+        "file": "b6c497a7469b33ced9c38afb1ad6e47f03f5e5dc05f15930799210ec050c5103",
+        "config": "9fc322181b8ec44236e148916aea4b6c2467b66ded7bfaff0efe623ad750b852",
+        "tokenization_kimi.py": "204ee39fbf13a6d6608b0d3ca1b4b04a14ac5f0a062a7fdee02e61f5d936f9c6"
+      }
+    },
+    {
+      "id": "minimax-m3",
+      "label": "MiniMax M3.1",
+      "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "file": "tokenizer.json",
+      "kind": "tokenizer.json",
+      "config": "tokenizer_config.json",
+      "revision": "ce7f4df87d2e05262f5775f373dac4772f134041",
+      "license": "minimax-community",
+      "store": "local",
+      "sha256": {
+        "file": "bb1f1626cf01448f1e3b6036d0a061ffc66c91d9046aada14ea23a5441b5ad6e",
+        "config": "15caca9f74fbce9b86dc014e9324cbefa56703d81ccd6d56020faa1c41d2eae5"
+      }
+    },
+    {
+      "id": "hy4",
+      "label": "Tencent Hy4",
+      "repo": "tencent/Hy4",
+      "file": "tokenizer.json",
+      "kind": "tokenizer.json",
+      "config": "tokenizer_config.json",
+      "revision": "d5189e504c89ca3bcf58a2d1b58e5a9f2ecdbe3d",
+      "license": "tencent-hy-license",
+      "store": "local",
+      "sha256": {
+        "file": "2e3f3d22065c2be5765ce99ab2410411ae338b32ce809ea20dcdb61d00198e83",
+        "config": "7efd9a50a889d164d34f5bb34bd257822feb11117e40fe4c292b24719648d7ad"
+      }
+    },
+    {
+      "id": "ergo",
+      "label": "Amazon Ergo",
+      "repo": "Amazon-FMR/Ergo",
+      "file": "tokenizer.json",
+      "kind": "tokenizer.json",
+      "config": "tokenizer_config.json",
+      "revision": "6c3135eb42c8ef2ae46eb693e1a503f57432ff26",
+      "license": "amazon-ergo-open-weight-license",
+      "store": "local",
+      "sha256": {
+        "file": "c93b11a3d64e1cd925d2264178fce1741f31bf44d20ee1f2259ea2bdd01f8282",
+        "config": "de4a4da1aa15630d853359abaae977b0dc5c1566b97b0925eacdc03942e2b627"
+      }
+    },
+    {
+      "id": "mistral-large-4",
+      "label": "Mistral Large 4",
+      "repo": "mistralai/Mistral-Large-4-1T-A52B",
+      "file": "tokenizer.json",
+      "kind": "tokenizer.json",
+      "config": "tokenizer_config.json",
+      "revision": "6c0166e17ab8a3d504ff1553804abec9fb0993dc",
+      "license": "other",
+      "store": "local",
+      "sha256": {
+        "file": "23a444357919e98375ac640bdd08723430ba5965da96c5f920ee2bad2390dc3e",
+        "config": "a59f7d3adae11a22b54697829a32e2b7935c498b70e598cbffcb2de18a55cb35"
+      }
+    },
+    {
+      "id": "gemma-4",
+      "label": "Gemma 4",
+      "repo": "google/gemma-4-26B-A4B-it",
+      "file": "tokenizer.json",
+      "kind": "tokenizer.json",
+      "config": "tokenizer_config.json",
+      "revision": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+      "license": "apache-2.0",
+      "store": "repo",
+      "sha256": {
+        "file": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+        "config": "9f4fec4b1dc6ecddf8f4a92e9caea5971c0e67d81309f3f9066a2bee8c362633"
+      },
+      "license_url": "https://ai.google.dev/gemma/docs/gemma_4_license"
+    },
+    {
+      "id": "mimo-v2",
+      "label": "MiMo V2.6",
+      "repo": "XiaomiMiMo/MiMo-V2.6-Flash-MOPD",
+      "file": "tokenizer.json",
+      "kind": "tokenizer.json",
+      "config": "tokenizer_config.json",
+      "revision": "a4e75e0c97f418be3bca40d6371c3a09638c0b94",
+      "license": "mit",
+      "store": "repo",
+      "sha256": {
+        "file": "ff15eb925890d6b71b5160de4b846fbd13178438ab463b38ecc953e8cd1dcb3e",
+        "config": "413a7845f52943ccf4de0e5c838414507d16c44dbf573da9e20bc8902b384d06"
+      }
+    }
+  ],
+  "libraries": [
+    {
+      "name": "@huggingface/tokenizers",
+      "version": "0.2.0",
+      "files": [
+        "dist/tokenizers.min.cjs"
+      ],
+      "sha256": "2800014c83b8186b2e4210c20672f1fb65a12cef85d7e95e0f2003e022611b4a",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "pdfjs-dist",
+      "version": "6.5.438",
+      "files": [
+        "build/pdf.min.mjs",
+        "build/pdf.worker.min.mjs"
+      ],
+      "sha256": "7461aefcd27c4ef0dd76f9ca5760f09466eb6b3f934432670c12132e7b3d6faa",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "gsap",
+      "version": "3.13.0",
+      "files": [
+        "dist/gsap.min.js"
+      ],
+      "sha256": "b570ed74abe1fbd4bb0cf43b57bf21118de1c87323659014a84339b5b6c33665",
+      "license": "GSAP Standard License",
+      "license_url": "https://gsap.com/standard-license",
+      "license_notice": "GSAP 3.13.0 by GreenSock. @license Copyright 2025, GreenSock. All rights reserved. Subject to the terms at https://gsap.com/standard-license. (The npm package ships no separate license file; this notice is copied from the header of gsap.min.js.)"
+    }
+  ]
+}

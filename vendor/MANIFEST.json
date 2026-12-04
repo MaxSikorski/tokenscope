@@ -1,0 +1,276 @@
+{
+  "generated": "2026-12-04T20:16:23.753022Z",
+  "files": [
+    {
+      "path": "data/tokenizers.js",
+      "bytes": 2324,
+      "sha256": "e42fca324a8aee0008a8dd946af88d03de69cb34e0d89b7fcdcb88c7d60cb6b1",
+      "inputs": [
+        {
+          "url": "https://huggingface.co/openai/gpt-oss-safeguard-20b/resolve/8a11e17b25c973a24099d4016bf2e17dd7ec1574/tokenizer.json",
+          "sha256": "0614fe83cadab421296e664e1f48f4261fa8fef6e03e63bb75c20f38e37d07d3"
+        },
+        {
+          "url": "https://huggingface.co/openai/gpt-oss-safeguard-20b/resolve/8a11e17b25c973a24099d4016bf2e17dd7ec1574/tokenizer_config.json",
+          "sha256": "9279e942392b742d633c7adbb89ebe002c98399db8926a7af5125c726f404070"
+        },
+        {
+          "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/tokenizer-compat/tokenizer.json",
+          "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+        },
+        {
+          "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/tokenizer-compat/tokenizer_config.json",
+          "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+        },
+        {
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/resolve/314113f8a7dadb388215396ba5fbee2c610a04d6/tokenizer.json",
+          "sha256": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b"
+        },
+        {
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/resolve/314113f8a7dadb388215396ba5fbee2c610a04d6/tokenizer_config.json",
+          "sha256": "6ac8c8dc065ed118161d02dd532749ae3f52c243deac27872134fae2f50d8547"
+        },
+        {
+          "url": "https://huggingface.co/google/gemma-4-26B-A4B-it/resolve/4d7ae4984b7db7de8f8457170b3f1a419ee76d52/tokenizer.json",
+          "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"
+        },
+        {
+          "url": "https://huggingface.co/google/gemma-4-26B-A4B-it/resolve/4d7ae4984b7db7de8f8457170b3f1a419ee76d52/tokenizer_config.json",
+          "sha256": "9f4fec4b1dc6ecddf8f4a92e9caea5971c0e67d81309f3f9066a2bee8c362633"
+        },
+        {
+          "url": "https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-MOPD/resolve/a4e75e0c97f418be3bca40d6371c3a09638c0b94/tokenizer.json",
+          "sha256": "ff15eb925890d6b71b5160de4b846fbd13178438ab463b38ecc953e8cd1dcb3e"
+        },
+        {
+          "url": "https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-MOPD/resolve/a4e75e0c97f418be3bca40d6371c3a09638c0b94/tokenizer_config.json",
+          "sha256": "413a7845f52943ccf4de0e5c838414507d16c44dbf573da9e20bc8902b384d06"
+        }
+      ],
+      "version_or_revision": "1",
+      "license": "Project"
+    },
+    {
+      "path": "test/expected_counts.json",
+      "bytes": 673,
+      "sha256": "681bce9ae924305250a71d7797831236fcdec0bf2d60f4191de356ef75891577",
+      "inputs": [
+        {
+          "url": "https://huggingface.co/openai/gpt-oss-safeguard-20b/resolve/8a11e17b25c973a24099d4016bf2e17dd7ec1574/tokenizer.json",
+          "sha256": "0614fe83cadab421296e664e1f48f4261fa8fef6e03e63bb75c20f38e37d07d3"
+        },
+        {
+          "url": "https://huggingface.co/openai/gpt-oss-safeguard-20b/resolve/8a11e17b25c973a24099d4016bf2e17dd7ec1574/tokenizer_config.json",
+          "sha256": "9279e942392b742d633c7adbb89ebe002c98399db8926a7af5125c726f404070"
+        },
+        {
+          "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/tokenizer-compat/tokenizer.json",
+          "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+        },
+        {
+          "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/tokenizer-compat/tokenizer_config.json",
+          "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+        },
+        {
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/resolve/314113f8a7dadb388215396ba5fbee2c610a04d6/tokenizer.json",
+          "sha256": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b"
+        },
+        {
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/resolve/314113f8a7dadb388215396ba5fbee2c610a04d6/tokenizer_config.json",
+          "sha256": "6ac8c8dc065ed118161d02dd532749ae3f52c243deac27872134fae2f50d8547"
+        },
+        {
+          "url": "https://huggingface.co/google/gemma-4-26B-A4B-it/resolve/4d7ae4984b7db7de8f8457170b3f1a419ee76d52/tokenizer.json",
+          "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"
+        },
+        {
+          "url": "https://huggingface.co/google/gemma-4-26B-A4B-it/resolve/4d7ae4984b7db7de8f8457170b3f1a419ee76d52/tokenizer_config.json",
+          "sha256": "9f4fec4b1dc6ecddf8f4a92e9caea5971c0e67d81309f3f9066a2bee8c362633"
+        },
+        {
+          "url": "https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-MOPD/resolve/a4e75e0c97f418be3bca40d6371c3a09638c0b94/tokenizer.json",
+          "sha256": "ff15eb925890d6b71b5160de4b846fbd13178438ab463b38ecc953e8cd1dcb3e"
+        },
+        {
+          "url": "https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-MOPD/resolve/a4e75e0c97f418be3bca40d6371c3a09638c0b94/tokenizer_config.json",
+          "sha256": "413a7845f52943ccf4de0e5c838414507d16c44dbf573da9e20bc8902b384d06"
+        }
+      ],
+      "version_or_revision": "1",
+      "license": "Project"
+    },
+    {
+      "path": "tokenizers/deepseek-v4.js",
+      "bytes": 4900407,
+      "sha256": "8e5047281a50e84da5e0a62ba4e33aeddc28b38d51cc3a1529e86fea4b87d11b",
+      "inputs": [
+        {
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/resolve/314113f8a7dadb388215396ba5fbee2c610a04d6/tokenizer.json",
+          "sha256": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b"
+        },
+        {
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/resolve/314113f8a7dadb388215396ba5fbee2c610a04d6/tokenizer_config.json",
+          "sha256": "6ac8c8dc065ed118161d02dd532749ae3f52c243deac27872134fae2f50d8547"
+        }
+      ],
+      "version_or_revision": "314113f8a7dadb388215396ba5fbee2c610a04d6",
+      "license": "mit"
+    },
+    {
+      "path": "tokenizers/gemma-4.js",
+      "bytes": 16211949,
+      "sha256": "64acb1faee5de382e44f67a9d6918497bc4e4d6304c792cf4b4dd90667bb9858",
+      "inputs": [
+        {
+          "url": "https://huggingface.co/google/gemma-4-26B-A4B-it/resolve/4d7ae4984b7db7de8f8457170b3f1a419ee76d52/tokenizer.json",
+          "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"
+        },
+        {
+          "url": "https://huggingface.co/google/gemma-4-26B-A4B-it/resolve/4d7ae4984b7db7de8f8457170b3f1a419ee76d52/tokenizer_config.json",
+          "sha256": "9f4fec4b1dc6ecddf8f4a92e9caea5971c0e67d81309f3f9066a2bee8c362633"
+        }
+      ],
+      "version_or_revision": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+      "license": "apache-2.0"
+    },
+    {
+      "path": "tokenizers/mimo-v2.js",
+      "bytes": 6290851,
+      "sha256": "09bde11ea176a5a571b2aa4b7d500ba1b4d3b72aec80e0b809ec353f96fac652",
+      "inputs": [
+        {
+          "url": "https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-MOPD/resolve/a4e75e0c97f418be3bca40d6371c3a09638c0b94/tokenizer.json",
+          "sha256": "ff15eb925890d6b71b5160de4b846fbd13178438ab463b38ecc953e8cd1dcb3e"
+        },
+        {
+          "url": "https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-MOPD/resolve/a4e75e0c97f418be3bca40d6371c3a09638c0b94/tokenizer_config.json",
+          "sha256": "413a7845f52943ccf4de0e5c838414507d16c44dbf573da9e20bc8902b384d06"
+        }
+      ],
+      "version_or_revision": "a4e75e0c97f418be3bca40d6371c3a09638c0b94",
+      "license": "mit"
+    },
+    {
+      "path": "tokenizers/o200k.js",
+      "bytes": 14187632,
+      "sha256": "002c4a247a188df91123630cade5ee9e69e01ea0facabd1943a94df2e481d653",
+      "inputs": [
+        {
+          "url": "https://huggingface.co/openai/gpt-oss-safeguard-20b/resolve/8a11e17b25c973a24099d4016bf2e17dd7ec1574/tokenizer.json",
+          "sha256": "0614fe83cadab421296e664e1f48f4261fa8fef6e03e63bb75c20f38e37d07d3"
+        },
+        {
+          "url": "https://huggingface.co/openai/gpt-oss-safeguard-20b/resolve/8a11e17b25c973a24099d4016bf2e17dd7ec1574/tokenizer_config.json",
+          "sha256": "9279e942392b742d633c7adbb89ebe002c98399db8926a7af5125c726f404070"
+        }
+      ],
+      "version_or_revision": "8a11e17b25c973a24099d4016bf2e17dd7ec1574",
+      "license": "apache-2.0"
+    },
+    {
+      "path": "tokenizers/qwen4.js",
+      "bytes": 10093808,
+      "sha256": "005492e218ef255ca15b6e4ac1ba1c7bbc28167431212d484c1e19d3b4881c19",
+      "inputs": [
+        {
+          "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/tokenizer-compat/tokenizer.json",
+          "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+        },
+        {
+          "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/tokenizer-compat/tokenizer_config.json",
+          "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+        }
+      ],
+      "version_or_revision": "849378c8db0d4537b7c6731738147378729d8920",
+      "license": "apache-2.0"
+    },
+    {
+      "path": "vendor/LICENSES/gsap.LICENSE",
+      "bytes": 280,
+      "sha256": "bf7baed51aaa2ea5c4db14bbd194b1e52b6aebbaef439b82ee5d9f8a2ed7c6c3",
+      "inputs": [
+        {
+          "url": "https://registry.npmjs.org/gsap/-/gsap-3.13.0.tgz",
+          "sha256": "b570ed74abe1fbd4bb0cf43b57bf21118de1c87323659014a84339b5b6c33665"
+        }
+      ],
+      "version_or_revision": "3.13.0",
+      "license": "GSAP Standard License"
+    },
+    {
+      "path": "vendor/LICENSES/huggingface-tokenizers.LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "inputs": [
+        {
+          "url": "https://registry.npmjs.org/@huggingface/tokenizers/-/tokenizers-0.2.0.tgz",
+          "sha256": "2800014c83b8186b2e4210c20672f1fb65a12cef85d7e95e0f2003e022611b4a",
+          "member": "package/LICENSE"
+        }
+      ],
+      "version_or_revision": "0.2.0",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "vendor/LICENSES/pdfjs-dist.LICENSE",
+      "bytes": 10174,
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "inputs": [
+        {
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+          "sha256": "7461aefcd27c4ef0dd76f9ca5760f09466eb6b3f934432670c12132e7b3d6faa",
+          "member": "package/LICENSE"
+        }
+      ],
+      "version_or_revision": "6.5.438",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "vendor/gsap.min.js",
+      "bytes": 72435,
+      "sha256": "96c01b81f44a3290e2b4532f55e2c9534b2adc43273a19f3756b2cb41f0fd0b6",
+      "inputs": [
+        {
+          "url": "https://registry.npmjs.org/gsap/-/gsap-3.13.0.tgz",
+          "sha256": "b570ed74abe1fbd4bb0cf43b57bf21118de1c87323659014a84339b5b6c33665",
+          "member": "package/dist/gsap.min.js"
+        }
+      ],
+      "version_or_revision": "3.13.0",
+      "license": "GSAP Standard License"
+    },
+    {
+      "path": "vendor/hf-tokenizers.src.js",
+      "bytes": 38188,
+      "sha256": "6fef297d1eb0111bf3f23e5097ac11f2603031434427a4958ae9ad9d553d1428",
+      "inputs": [
+        {
+          "url": "https://registry.npmjs.org/@huggingface/tokenizers/-/tokenizers-0.2.0.tgz",
+          "sha256": "2800014c83b8186b2e4210c20672f1fb65a12cef85d7e95e0f2003e022611b4a",
+          "member": "package/dist/tokenizers.min.cjs"
+        }
+      ],
+      "version_or_revision": "0.2.0",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "vendor/pdfjs.src.js",
+      "bytes": 1783588,
+      "sha256": "8bf264d81b53dd12f450efe607f1cd9ce927b2fea13ed30be4c21d0b8516ea1e",
+      "inputs": [
+        {
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+          "sha256": "7461aefcd27c4ef0dd76f9ca5760f09466eb6b3f934432670c12132e7b3d6faa",
+          "member": "package/build/pdf.min.mjs"
+        },
+        {
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+          "sha256": "7461aefcd27c4ef0dd76f9ca5760f09466eb6b3f934432670c12132e7b3d6faa",
+          "member": "package/build/pdf.worker.min.mjs"
+        }
+      ],
+      "version_or_revision": "6.5.438",
+      "license": "Apache-2.0"
+    }
+  ]
+}

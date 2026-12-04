@@ -20,8 +20,8 @@ JavaScript, running entirely on your own machine.
 ## What it does
 
 - **Exact counts where the tokenizer is public.** OpenAI's models and the open-weight families are counted with
-  their real tokenizers, right in your browser. Ten families are stored in the repo; others download theirs
-  with one click.
+  their real tokenizers, right in your browser. Tokenizers with an open license (Apache-2.0 or
+  MIT) are stored in the repo; the rest download straight from Hugging Face with one click.
 - **Honest estimates where it isn't.** Anthropic, Google and xAI don't publish their tokenizers, and some
   open-weight models aren't public on Hugging Face yet. Those counts are estimates, clearly labeled, calibrated
   against real counts where possible, and rounded up by 10%. I'd rather under-promise.
@@ -49,7 +49,7 @@ JavaScript, running entirely on your own machine.
 | Anthropic, Google, xAI and other closed models | A reference count × a measured ratio for that model, +10% | Estimate |
 
 Before building the page, I checked that the browser tokenizer gives exactly the same counts as the official
-tokenizers for all ten stored families. The results are in [docs/SPEC.md §10](docs/SPEC.md#10-risk-checks-done-2026-12-04).
+tokenizers for all ten families I picked. The results are in [docs/SPEC.md §10](docs/SPEC.md#10-risk-checks-done-2026-12-04).
 
 ## Staying current
 
@@ -73,6 +73,7 @@ Once v1 is out:
 
 - [@huggingface/tokenizers](https://github.com/huggingface/tokenizers.js) (Apache-2.0) for counting in the browser
 - [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) for reading PDFs
+- [GSAP](https://gsap.com) ([GSAP Standard License](https://gsap.com/standard-license)) for animation
 - [OpenRouter](https://openrouter.ai)'s public model catalog for models and prices
 - Tokenizer files published by each model's team on [Hugging Face](https://huggingface.co)
 

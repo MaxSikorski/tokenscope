@@ -1,0 +1,37 @@
+{
+  "o200k": {
+    "code.txt": 403,
+    "emoji.txt": 313,
+    "json.txt": 504,
+    "multilingual.txt": 395,
+    "prose.txt": 305
+  },
+  "qwen4": {
+    "code.txt": 453,
+    "emoji.txt": 376,
+    "json.txt": 594,
+    "multilingual.txt": 386,
+    "prose.txt": 313
+  },
+  "deepseek-v4": {
+    "code.txt": 411,
+    "emoji.txt": 314,
+    "json.txt": 519,
+    "multilingual.txt": 472,
+    "prose.txt": 308
+  },
+  "gemma-4": {
+    "code.txt": 481,
+    "emoji.txt": 317,
+    "json.txt": 599,
+    "multilingual.txt": 386,
+    "prose.txt": 305
+  },
+  "mimo-v2": {
+    "code.txt": 424,
+    "emoji.txt": 332,
+    "json.txt": 580,
+    "multilingual.txt": 537,
+    "prose.txt": 308
+  }
+}
