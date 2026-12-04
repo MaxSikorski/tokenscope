@@ -1,13 +1,13 @@
 (function (s) {
   const TS = s.TS;
 
+  // SPEC §7: calibration.js records the run time as runAt (each model also has measuredAt).
   function latestDate(calibration) {
-    const dates = Object.values(calibration.models || {})
-      .map(entry => entry.date || entry.runDate)
+    const measured = Object.values(calibration.models || {})
+      .map(entry => entry.measuredAt)
       .filter(Boolean)
-      .map(date => String(date).slice(0, 10))
       .sort();
-    return calibration.date || calibration.runDate || dates.at(-1) || null;
+    return calibration.runAt || measured.at(-1) || null;
   }
 
   // SPEC §4.5: say when calibration last ran, or that it hasn't.

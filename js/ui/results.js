@@ -58,7 +58,7 @@
   function calibrationText(route) {
     const entry = calibrationEntry(route);
     if (!entry) return 'not calibrated yet';
-    const date = entry.date || entry.runDate || TS.calibration.date || TS.calibration.runDate;
+    const date = entry.measuredAt || TS.calibration.runAt;
     return date ? 'calibrated ' + String(date).slice(0, 10) : 'calibrated';
   }
 

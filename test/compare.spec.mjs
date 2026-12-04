@@ -11,7 +11,8 @@ const rowIds = page => page.locator('#compare-table tbody tr')
 function expectedDefaults() {
   const { TS } = context(['js/core.js', 'js/data.js', 'js/router.js', 'data/catalog.js',
     'data/generations.js', 'data/tokenizers.js']);
-  const models = TS.catalog.models.filter(model => !model.aliasOf);
+  // "mythos" models are verified-organization-only on OpenRouter, so they never become default pins.
+  const models = TS.catalog.models.filter(model => !model.aliasOf && !model.id.includes('mythos'));
   const cutoff = Date.parse(TS.catalog.fetchedAt) / 1000 - 180 * 86400;
   const ids = [];
   for (const lab of ['anthropic', 'openai', 'google', 'x-ai']) {
@@ -36,7 +37,9 @@ test('default pins: four flagships, then four exact open-weight models from diff
   await openPage(page, info);
   const defaults = expectedDefaults();
   expect(defaults).toHaveLength(8);
+  expect(defaults[0]).toMatch(/^anthropic\//);
   expect(await rowIds(page)).toEqual(defaults);
+  expect((await rowIds(page)).filter(id => id.includes('mythos'))).toEqual([]);
   await expect(page.locator('#compare-table tbody .default-pin')).toHaveCount(8);
 });
 

@@ -1,6 +1,8 @@
 // SPEC §4.2 (brief item 3): results card — count format, context gauge, cost, tiers, time windows.
 import { test, expect } from '@playwright/test';
-import { openPage, selectModel, typeText, resultCount, sample, expected, catalog } from './support.mjs';
+import { openPage, selectModel, typeText, resultCount, sample, expected, catalog, calibrationData }
+  from './support.mjs';
+import { context } from './unit/helpers.mjs';
 
 const models = Object.fromEntries(catalog().models.map(model => [model.id, model]));
 
@@ -21,9 +23,9 @@ async function cost(page) {
   return dollars(await page.locator('#cost-total').textContent());
 }
 
-test('an estimate reads "~N tokens · est. +10%" with raw count, category and calibration', async ({ page },
-  info) => {
-  await openPage(page, info);
+test('uncalibrated: "~N tokens · est. +10%", raw count, category, "not calibrated yet"',
+  async ({ page }, info) => {
+  await openPage(page, info, { calibration: false });
   await selectModel(page, 'anthropic/claude-haiku-5.5');
   await expect(page.locator('#result-badge')).toHaveText('Estimate');
   await typeText(page, sample('code.txt'));
@@ -48,7 +50,7 @@ test('an exact count is never padded and names its tokenizer', async ({ page }, 
 });
 
 test('the context gauge warns at 80% and at 100%', async ({ page }, info) => {
-  await openPage(page, info);
+  await openPage(page, info, { calibration: false });
   await selectModel(page, 'openai/gpt-4');
   await typeText(page, words(1000));
   await resultCount(page);
@@ -93,7 +95,7 @@ test('the Batch toggle appears where a :batch variant exists and uses its price'
 });
 
 test('long-prompt tiers are named, and a near threshold warns', async ({ page }, info) => {
-  await openPage(page, info);
+  await openPage(page, info, { calibration: false });
   await selectModel(page, 'qwen/qwen3.7-flash');
   await typeText(page, words(26300));
   await resultCount(page);
@@ -110,4 +112,54 @@ test('time-of-day prices show the current window and the next one', async ({ pag
   await selectModel(page, 'minimax/minimax-m3.1-flash');
   await expect(page.locator('#window-note')).toHaveText(
     'Price changes by time of day. Now $0.15/M input until 15:00 UTC; $0.075/M from 15:00 UTC.');
+});
+
+// SPEC §6, written out from the data: the ratio for the input's category (the highest among the
+// candidates when mixed) × 1.10, rounded up to two significant figures, in exact integer arithmetic.
+function calibratedEstimate(raw, entry, text) {
+  const { TS } = context(['js/core.js', 'js/classify.js']);
+  const found = TS.classify(text);
+  const categories = found.mixed ? found.candidates : [found.category];
+  const ratio = Math.max(...categories.map(category => entry.ratio[category] ?? entry.overall));
+  const scaled = BigInt(raw) * BigInt(Math.round(ratio * 1e4)) * 11n;
+  const scale = 100000n;
+  const digits = Math.floor(Math.log10(Number(scaled) / Number(scale))) - 1;
+  const unit = 10n ** BigInt(digits);
+  const step = scale * unit;
+  const count = ((scaled + step - 1n) / step) * unit;
+  return { count: Number(count), ratio };
+}
+
+test('a measured model uses its own per-category ratio × 1.10', async ({ page }, info) => {
+  const calibration = calibrationData();
+  const id = 'anthropic/claude-haiku-5.5';
+  const entry = calibration.models[id];
+  expect(entry).toBeTruthy();
+  const text = sample('code.txt');
+  const wanted = calibratedEstimate(expected.o200k['code.txt'], entry, text);
+  await openPage(page, info);
+  await selectModel(page, id);
+  expect(await page.evaluate(model => TS.route(model).source, id)).toBe('model');
+  await typeText(page, text);
+  expect(await resultCount(page)).toBe(wanted.count);
+  const detail = page.locator('#result-detail');
+  const raw = expected.o200k['code.txt'];
+  await expect(detail).toContainText(`Raw o200k count ${raw} × ${wanted.ratio.toFixed(2)}`);
+  await expect(detail).toContainText(`calibrated ${entry.measuredAt.slice(0, 10)}`);
+});
+
+test('an unmeasured model in a measured generation uses the generation ratio', async ({ page }, info) => {
+  const calibration = calibrationData();
+  const id = 'anthropic/claude-sonnet-5.5';
+  expect(calibration.models[id]).toBeUndefined();
+  const entry = calibration.generations['claude-2'];
+  const text = sample('prose.txt');
+  const wanted = calibratedEstimate(expected.o200k['prose.txt'], entry, text);
+  await openPage(page, info);
+  await selectModel(page, id);
+  const route = await page.evaluate(model => TS.route(model), id);
+  expect(route).toMatchObject({ kind: 'estimate', source: 'generation', calibrationKey: 'claude-2' });
+  await typeText(page, text);
+  expect(await resultCount(page)).toBe(wanted.count);
+  await expect(page.locator('#result-detail')).toContainText(`calibrated ${calibration.runAt.slice(0, 10)}`);
 });

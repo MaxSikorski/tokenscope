@@ -32,7 +32,18 @@ export async function blockNetwork(page) {
   return outside;
 }
 
+// "Not calibrated yet" state: over HTTP the request for data/calibration.js fails, and in both projects
+// TS.calibration is pinned to null before any page script runs (file:// requests can't be routed).
+export async function withoutCalibration(page) {
+  await page.route('**/data/calibration.js', route => route.fulfill({ status: 404, body: '' }));
+  await page.addInitScript(() => {
+    const TS = self.TS = self.TS || {};
+    Object.defineProperty(TS, 'calibration', { get: () => null, set: () => {}, configurable: false });
+  });
+}
+
 export async function openPage(page, info, options = {}) {
+  if (options.calibration === false) await withoutCalibration(page);
   if (options.theme) {
     await page.emulateMedia({ colorScheme: options.theme });
   }
@@ -104,4 +115,12 @@ export function makePdf(text) {
   for (const offset of offsets) body += String(offset).padStart(10, '0') + ' 00000 n \n';
   body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return body;
+}
+
+export function calibrationData() {
+  const context = {};
+  context.self = context;
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync('data/calibration.js', 'utf8'), context);
+  return context.TS.calibration;
 }

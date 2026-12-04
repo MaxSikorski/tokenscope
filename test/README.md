@@ -17,17 +17,17 @@ Every spec runs in Playwright's own Chromium in two projects: `file` (opens `ind
 | `engine.spec.mjs` | worker counts for every sample match the recorded counts |
 | `input.spec.mjs` | item 1: character/word/line counts, 250 ms debounce, Clear, dropped files with a per-file table, binary files skipped (NUL byte, bad UTF-8), folder walk through `webkitGetAsEntry`, PDF text and PDF without a text layer, the 50 MB question, the file picker |
 | `picker.spec.mjs` | item 2: grouped by lab, newest first, badges, click to select, OpenRouter id / `:batch` / `~alias` jumps, unknown id offers Refresh |
-| `results.spec.mjs` | item 3: estimate format with raw count, category and "not calibrated yet", unpadded exact counts, context gauge at 80% and 100%, cost with output / cached share / runs, Batch toggle, long-prompt tier and near-threshold notes, time-of-day prices (fixed clock) |
+| `results.spec.mjs` | item 3: estimate format with raw count, category and "not calibrated yet" (calibration blocked), calibrated estimates for a measured model (its own per-category ratio) and for an unmeasured model in a measured generation (the generation ratio), each with the calibration date, expected values computed from `data/calibration.js` and `expected_counts.json`, unpadded exact counts, context gauge at 80% and 100%, cost with output / cached share / runs, Batch toggle, long-prompt tier and near-threshold notes, time-of-day prices (fixed clock) |
 | `token-view.spec.mjs` | item 4: one chip per token, `·` and `↵` plus a line break, neighbours never share a color, hover (glow, scale, tooltip with id and index), first 20,000 then Show all, estimate reason, toggle |
-| `compare.spec.mjs` | item 5: default pins (rule re-derived in the test), row contents, user pins first and saved in `ts.pins`, sorting, one count per tokenizer, click to focus |
+| `compare.spec.mjs` | item 5: default pins (rule re-derived in the test; "mythos" models never pinned), row contents, user pins first and saved in `ts.pins`, sorting, one count per tokenizer, click to focus |
 | `exact-download.spec.mjs` | item 6: Get exact count with a mocked huggingface.co, SHA-256 and git-blob SHA-1 checks, refusal on a mismatch, IndexedDB cache used offline on the next visit, tiktoken.model message |
 | `refresh.spec.mjs` | item 7: header badge, Refresh with a mocked openrouter.ai, tokenizers kept by repo, saved catalog after reload, unknown id found by a refresh, failed refresh |
-| `explainer.spec.mjs` | item 8: collapsed explainer, footer links, privacy note by the input |
+| `explainer.spec.mjs` | item 8: collapsed explainer ("not calibrated yet" with calibration blocked, the run date with it present), footer links, privacy note by the input |
 | `network.spec.mjs` | item 9: zero requests to non-local hosts during load, typing, model changes and toggles; the buttons name their hosts |
 | `contrast.spec.mjs` | token chip text is at least 4.5:1 on all 11 tints, at rest and hovered, in dark and light |
 | `header.spec.mjs` | theme toggle on `<html>` with the `theme` key, logo reload, 1100px tool area that stacks on a phone |
 
-`test/support.mjs` holds the shared helpers (page URL per project, network blocking, file drops, a tiny PDF writer).
+`test/support.mjs` holds the shared helpers (page URL per project, network blocking, file drops, a tiny PDF writer). `openPage(page, info, { calibration: false })` gives the uncalibrated state in both projects: the HTTP request for `data/calibration.js` gets a 404 and an init script pins `TS.calibration` to null (file:// requests can't be routed).
 
 ## Looking at the page
 `node test/screenshots.mjs` writes full-page screenshots (dark and light, 1280×900 and 375×812, a sample pasted, an exact model selected) to `test/screenshots/` (git-ignored).

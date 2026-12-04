@@ -70,17 +70,23 @@
     return (b.created || 0) - (a.created || 0);
   }
 
+  // SPEC §4.4: "mythos" models are open to verified organizations only on OpenRouter, so most
+  // visitors can't use them; they never become a default pin.
+  function restricted(model) {
+    return model.id.includes('mythos');
+  }
+
   // SPEC §4.4: the flagship is the priciest input among models from the last 180 days.
   function flagshipOf(lab, models, cutoff) {
     const recent = models.filter(model => model.lab === lab && listed(model) &&
-      (model.created || 0) >= cutoff && model.price?.in != null);
+      (model.created || 0) >= cutoff && model.price?.in != null && !restricted(model));
     recent.sort((a, b) => b.price.in - a.price.in || newestFirst(a, b));
     return recent[0] || null;
   }
 
   // SPEC §4.4: the four newest open-weight models from different labs with an exact route.
   function openWeightPins(models) {
-    const candidates = models.filter(model => model.openWeight && listed(model));
+    const candidates = models.filter(model => model.openWeight && listed(model) && !restricted(model));
     candidates.sort(newestFirst);
     const picked = [];
     const labs = new Set();

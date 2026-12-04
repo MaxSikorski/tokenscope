@@ -1,9 +1,9 @@
 // SPEC §4.5 (brief item 8): "How the counts work" collapsed by default; footer links; privacy note.
 import { test, expect } from '@playwright/test';
-import { openPage } from './support.mjs';
+import { openPage, calibrationData } from './support.mjs';
 
 test('"How the counts work" is collapsed and opens to short paragraphs', async ({ page }, info) => {
-  await openPage(page, info);
+  await openPage(page, info, { calibration: false });
   const details = page.locator('#explainer');
   await expect(details).not.toHaveAttribute('open', '');
   await expect(details.locator('.explainer-body')).toBeHidden();
@@ -31,4 +31,10 @@ test('the privacy promise sits next to the input', async ({ page }, info) => {
   await openPage(page, info);
   const note = page.locator('#input-card #privacy-note');
   await expect(note).toContainText('Your text never leaves this browser');
+});
+
+test('with calibration data the explainer names the run date', async ({ page }, info) => {
+  await openPage(page, info);
+  const runAt = calibrationData().runAt.slice(0, 10);
+  await expect(page.locator('#explainer-calibration')).toHaveText(`Calibration last ran on ${runAt}.`);
 });
